@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'profilePage.dart';
 import 'game_settings.dart';
 import 'question_screen.dart';
+import 'trivia_api.dart';
 
 export 'game_settings.dart';
 
@@ -25,11 +26,40 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   // The controllers stay here so switching layouts keeps the player names.
   final _names = List.generate(4, (_) => TextEditingController());
 
-  String _category = 'Any category';
+  static const _anyCategory = 0;
+  int _categoryId = _anyCategory;
+  Map<int, String> _categories = TriviaApi.basicCategories;
+  bool _loadingCategories = true;
+  bool _categoryLoadFailed = false;
   String _difficulty = 'Any difficulty';
   int _questionCount = 10;
   int _playerCount = 2;
   late bool _passAndPlay = widget.initialPassAndPlay;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final categories = await TriviaApi.shared.fetchCategories();
+      if (!mounted) return;
+      setState(() {
+        _categories = categories;
+        if (!_categories.containsKey(_categoryId)) _categoryId = _anyCategory;
+        _loadingCategories = false;
+        _categoryLoadFailed = false;
+      });
+    } on TriviaException {
+      if (!mounted) return;
+      setState(() {
+        _loadingCategories = false;
+        _categoryLoadFailed = true;
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -54,7 +84,8 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     FocusScope.of(context).unfocus();
 
     final settings = GameSettings(
-      category: _category,
+      category: _categories[_categoryId] ?? 'Any category',
+      categoryId: _categoryId == _anyCategory ? null : _categoryId,
       difficulty: _difficulty,
       questionCount: _questionCount,
       playerNames: _passAndPlay
@@ -165,13 +196,30 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 color: theme.colorScheme.onPrimaryContainer,
               ),
             ),
-            _dropdown('Category', _category, [
-              'Any category',
-              'General Knowledge',
-              'Science',
-              'Geography',
-              'History',
-            ], (value) => _category = value),
+            _dropdown(
+              'Category',
+              _categoryId,
+              [_anyCategory, ..._categories.keys],
+              (value) => _categoryId = value,
+              optionLabel: (id) => _categories[id] ?? 'Any category',
+            ),
+            if (_loadingCategories)
+              const Text('Loading categories…')
+            else if (_categoryLoadFailed)
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  const Text('Showing basic categories.'),
+                  TextButton(
+                    onPressed: () {
+                      setState(() => _loadingCategories = true);
+                      _loadCategories();
+                    },
+                    child: const Text('Retry categories'),
+                  ),
+                ],
+              ),
             _dropdown('Difficulty', _difficulty, [
               'Any difficulty',
               'Easy',
@@ -241,15 +289,19 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     String label,
     T selected,
     List<T> choices,
-    ValueChanged<T> onChanged,
-  ) {
+    ValueChanged<T> onChanged, {
+    String Function(T)? optionLabel,
+  }) {
     return DropdownButtonFormField<T>(
       initialValue: selected,
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
       items: [
         for (final choice in choices)
-          DropdownMenuItem<T>(value: choice, child: Text('$choice')),
+          DropdownMenuItem<T>(
+            value: choice,
+            child: Text(optionLabel?.call(choice) ?? '$choice'),
+          ),
       ],
       onChanged: (value) {
         if (value != null) setState(() => onChanged(value));
