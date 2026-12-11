@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'game_settings.dart';
+import 'match_result.dart';
 import 'results_screen.dart';
 import 'sample_questions.dart';
 import 'trivia_api.dart';
@@ -26,6 +27,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   final _usedFiftyFifty = <int>{};
   final _usedSkip = <int>{};
   final _hiddenAnswers = <String>{};
+  final _answers = <MatchAnswer>[];
   late final _players = widget.settings.playerNames.isEmpty
       ? ['You']
       : widget.settings.playerNames;
@@ -39,6 +41,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   int _index = 0;
   int _secondsLeft = _questionSeconds;
   bool _usingSamples = false;
+  bool _roundFinished = false;
 
   int get _player => _index % _players.length;
   TriviaQuestion get _question => _questions[_index];
@@ -101,15 +104,26 @@ class _QuestionScreenState extends State<QuestionScreen> {
     if (_feedback != null) return;
     _timer?.cancel();
     final correct = answer == _question.correctAnswer;
+    final outcome = switch ((correct, answer, _secondsLeft)) {
+      (true, _, _) => AnswerOutcome.correct,
+      (_, _, 0) => AnswerOutcome.timedOut,
+      (_, null, _) => AnswerOutcome.skipped,
+      _ => AnswerOutcome.incorrect,
+    };
     setState(() {
       _selectedAnswer = answer;
       if (correct) _scores[_player] += 10 + _secondsLeft;
-      _feedback = switch ((correct, answer, _secondsLeft)) {
-        (true, _, _) => 'Correct!',
-        (_, _, 0) => 'Time’s up',
-        (_, null, _) => 'Skipped',
-        _ => 'Incorrect',
-      };
+      _feedback = outcome.label;
+      _answers.add(
+        MatchAnswer(
+          playerIndex: _player,
+          question: _question.text,
+          selectedAnswer: answer,
+          correctAnswer: _question.correctAnswer,
+          outcome: outcome,
+          seconds: _questionSeconds - _secondsLeft,
+        ),
+      );
     });
   }
 
@@ -131,7 +145,29 @@ class _QuestionScreenState extends State<QuestionScreen> {
   }
 
   void _nextQuestion() {
-    if (_feedback == null) return;
+    if (_feedback == null || _roundFinished) return;
+    if (_index + 1 == _questions.length) {
+      _roundFinished = true;
+      final result = MatchResult(
+        playedAt: DateTime.now(),
+        category: _usingSamples ? 'Mixed trivia' : widget.settings.category,
+        difficulty: _usingSamples
+            ? 'Mixed difficulty'
+            : widget.settings.difficulty,
+        isSample: _usingSamples,
+        players: [
+          for (var index = 0; index < _players.length; index++)
+            MatchPlayer(name: _players[index], score: _scores[index]),
+        ],
+        answers: _answers,
+      );
+      Navigator.of(context).pushReplacement<void, void>(
+        MaterialPageRoute<void>(
+          builder: (_) => ResultsScreen(result: result, saveMatch: true),
+        ),
+      );
+      return;
+    }
     setState(() {
       _index++;
       _secondsLeft = _questionSeconds;
@@ -140,18 +176,15 @@ class _QuestionScreenState extends State<QuestionScreen> {
       _hiddenAnswers.clear();
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
-    if (_index < _questions.length) _startTimer();
+    _startTimer();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final error = _error;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Question'),
-      ),
+      appBar: AppBar(title: const Text('Question')),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -188,9 +221,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
                           'Loading questions…',
                           textAlign: TextAlign.center,
                         ),
-                      ] else if (_index == _questions.length)
-                        ..._buildRoundSummary(theme)
-                      else
+                      ] else
                         ..._buildQuestion(theme, wide),
                     ],
                   ),
@@ -319,25 +350,5 @@ class _QuestionScreenState extends State<QuestionScreen> {
       ),
       child: Text('${String.fromCharCode(65 + index)}. $answer'),
     );
-  }
-
-  List<Widget> _buildRoundSummary(ThemeData theme) {
-    return [
-      Text('Round complete', style: theme.textTheme.headlineSmall),
-      for (var index = 0; index < _players.length; index++)
-        Text('${_players[index]} · ${_scores[index]} points'),
-      OutlinedButton(
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const ResultsScreen()),
-          );
-        },
-        child: const Text('Preview Results & Review'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Back to Game Setup'),
-      ),
-    ];
   }
 }

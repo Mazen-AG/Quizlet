@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'match_history_screen.dart';
+
 class profilePage extends StatefulWidget {
   const profilePage({super.key});
 
@@ -57,6 +59,23 @@ class _profilePageState extends State<profilePage> {
 
                 // Stats Summary (World Ranking, Points, Streak)
                 _buildStatsRow(theme, colorScheme),
+                const SizedBox(height: 16),
+
+                Card(
+                  color: colorScheme.surfaceContainerLow,
+                  child: ListTile(
+                    leading: const Icon(Icons.history),
+                    title: const Text('Match history'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MatchHistoryScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
                 const SizedBox(height: 16),
 
                 // Quiz Streak Card
