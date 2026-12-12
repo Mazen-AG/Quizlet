@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "985381841524",
+    "project_id": "quizlet-asu-mp-2026",
+    "storage_bucket": "quizlet-asu-mp-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:985381841524:android:252176e19d15093e8dff21",
+        "android_client_info": {
+          "package_name": "com.example.quizlet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBpM4woLujikhuLXCMgc68w42MmsTiMbwY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
