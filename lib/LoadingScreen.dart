@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import 'LoginScreen.dart';
 import 'app_brand.dart';
+import 'auth_gate.dart';
 
 class Loadingscreen extends StatelessWidget {
   const Loadingscreen({super.key});
 
-  void _openLogin(BuildContext context) {
+  void _openApp(BuildContext context) {
     if (!context.mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
-        pageBuilder: (_, _, _) => const Loginscreen(),
+        pageBuilder: (_, _, _) => const AuthGate(),
         transitionDuration: const Duration(milliseconds: 220),
         transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
@@ -41,7 +41,7 @@ class Loadingscreen extends StatelessWidget {
                   child: TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0, end: 1),
                     duration: const Duration(milliseconds: 1400),
-                    onEnd: () => _openLogin(context),
+                    onEnd: () => _openApp(context),
                     builder: (_, progress, _) => LinearProgressIndicator(
                       value: progress,
                       minHeight: 5,
