@@ -1,57 +1,30 @@
-import 'package:flutter/material.dart';
-import 'LoadingScreen.dart';
-import 'LoginScreen.dart';
-import 'package:json_theme/json_theme.dart';
-import 'package:flutter/services.dart';
 import 'dart:convert';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final themeStrL = await rootBundle.loadString('assets/themes/light_theme.json');
-  final themeJsonL = jsonDecode(themeStrL);
-  final lightTheme = ThemeDecoder.decodeThemeData(themeJsonL)!;
-  final themeStrD = await rootBundle.loadString('assets/themes/dark_theme.json');
-  final themeJsonD = jsonDecode(themeStrD);
-  final darkTheme = ThemeDecoder.decodeThemeData(themeJsonD)!;
-
-  runApp(MyApp(darkTheme: darkTheme, lightTheme: lightTheme,));
-
-}
-
-class MyApp extends StatelessWidget {
-  final ThemeData darkTheme;
-  final ThemeData lightTheme;
-  const MyApp({super.key, required this.darkTheme, required this.lightTheme});
-
-  // This widget is the root of your application.
-  @override
-  Widget build(BuildContext context) {
-
-    return MaterialApp(
-      title: 'Flutter Demo',
-      debugShowCheckedModeBanner: false,
-      theme: lightTheme,
-      darkTheme: darkTheme,
-      themeMode: ThemeMode.system,
-      //themeMode: ThemeMode.light,
-      home: const Loadingscreen(),
-    );
-  }
-}
-
-
-//TODO: use this in the other screens to set the title correctly
-/*
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:json_theme/json_theme.dart';
 
-void setAppTitle(String title, BuildContext context) {
-  SystemChrome.setApplicationSwitcherDescription(
-    ApplicationSwitcherDescription(
-      label: title,
-      primaryColor: Theme.of(context).primaryColor.value,
+import 'app.dart';
+import 'app_services.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Material 3 light and dark themes, kept as JSON in assets/themes.
+  Future<ThemeData> loadTheme(String path) async {
+    final json = jsonDecode(await rootBundle.loadString(path));
+    return ThemeDecoder.decodeThemeData(json)!;
+  }
+
+  final lightTheme = await loadTheme('assets/themes/light_theme.json');
+  final darkTheme = await loadTheme('assets/themes/dark_theme.json');
+  final services = await AppServices.create();
+
+  runApp(
+    QuizArenaApp(
+      services: services,
+      lightTheme: lightTheme,
+      darkTheme: darkTheme,
     ),
   );
 }
- */
-
-//TODO: found this near package for simple speach to text for flutter, try it out in milestone 2 https://pub.dev/packages/speech_to_text
