@@ -1,10 +1,17 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'home_screen.dart';
 import 'LoginScreen.dart';
 import 'player_store.dart';
+import 'quiz_database.dart';
+import 'score_sync_controller.dart';
+
+class _LocalDataUnavailable implements Exception {
+  const _LocalDataUnavailable();
+}
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -17,6 +24,11 @@ class _AuthGateState extends State<AuthGate> {
   late Stream<User?> _session = _watchSession();
 
   Stream<User?> _watchSession() async* {
+    try {
+      await QuizDatabase.open();
+    } catch (_) {
+      throw const _LocalDataUnavailable();
+    }
     await Firebase.initializeApp();
     await for (final user in FirebaseAuth.instance.userChanges()) {
       if (user != null) {
@@ -33,6 +45,10 @@ class _AuthGateState extends State<AuthGate> {
           debugPrint('Could not save the local player profile: $error');
         }
       }
+      if (!mounted) return;
+      context.read<ScoreSyncController>().setOwner(
+        user == null || user.isAnonymous ? null : user.uid,
+      );
       yield user;
     }
   }
@@ -49,7 +65,11 @@ class _AuthGateState extends State<AuthGate> {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 12,
                 children: [
-                  const Text('Could not connect to Firebase.'),
+                  Text(
+                    snapshot.error is _LocalDataUnavailable
+                        ? 'Could not open saved data.'
+                        : 'Could not connect to Firebase.',
+                  ),
                   TextButton(
                     onPressed: () => setState(() => _session = _watchSession()),
                     child: const Text('Try again'),

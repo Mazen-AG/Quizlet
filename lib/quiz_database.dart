@@ -1,5 +1,7 @@
 import 'package:path/path.dart' as path;
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart';
+
+import 'database_encryption.dart';
 
 class QuizDatabase {
   static Future<Database>? _opening;
@@ -15,10 +17,16 @@ class QuizDatabase {
   }
 
   static Future<Database> _open() async {
+    final filename = path.join(await getDatabasesPath(), 'quizlet.db');
+    final password = await DatabaseEncryption.prepare(filename);
     return openDatabase(
-      path.join(await getDatabasesPath(), 'quizlet.db'),
-      version: 4,
-      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      filename,
+      password: password,
+      version: 5,
+      onConfigure: (db) async {
+        await db.execute('PRAGMA foreign_keys = ON');
+        await db.execute('PRAGMA temp_store = MEMORY');
+      },
       onCreate: (db, _) async {
         await db.execute('''
           CREATE TABLE matches (
@@ -63,11 +71,13 @@ class QuizDatabase {
         await _createQuestionCache(db);
         await _createPendingScores(db);
         await _createPlayersAndPacks(db);
+        await _addScoreOwnership(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createQuestionCache(db);
         if (oldVersion < 3) await _createPendingScores(db);
         if (oldVersion < 4) await _createPlayersAndPacks(db);
+        if (oldVersion < 5) await _addScoreOwnership(db);
       },
     );
   }
@@ -137,5 +147,16 @@ class QuizDatabase {
         PRIMARY KEY (pack_id, position)
       )
     ''');
+  }
+
+  static Future<void> _addScoreOwnership(Database db) async {
+    await db.execute(
+      'ALTER TABLE pending_scores ADD COLUMN owner_uid TEXT '
+      'REFERENCES players(uid)',
+    );
+    await db.execute('ALTER TABLE pending_scores ADD COLUMN challenge_id TEXT');
+    await db.execute(
+      'CREATE INDEX pending_scores_owner ON pending_scores (owner_uid)',
+    );
   }
 }

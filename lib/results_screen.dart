@@ -1,17 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'match_history_store.dart';
 import 'match_result.dart';
+import 'score_sync_controller.dart';
 
 class ResultsScreen extends StatefulWidget {
   const ResultsScreen({
     super.key,
     required this.result,
     this.saveMatch = false,
+    this.ownerUid,
+    this.challengeId,
   });
 
   final MatchResult result;
   final bool saveMatch;
+  final String? ownerUid;
+  final String? challengeId;
 
   @override
   State<ResultsScreen> createState() => _ResultsScreenState();
@@ -24,7 +32,20 @@ class _ResultsScreenState extends State<ResultsScreen> {
   void initState() {
     super.initState();
     if (widget.saveMatch) {
-      _saveRequest = MatchHistoryStore.instance.save(widget.result);
+      _saveRequest = _saveResult();
+    }
+  }
+
+  Future<void> _saveResult() async {
+    final sync = context.read<ScoreSyncController?>();
+    final ownerUid = widget.ownerUid;
+    await MatchHistoryStore.instance.save(
+      widget.result,
+      ownerUid: ownerUid,
+      challengeId: widget.challengeId,
+    );
+    if (sync != null && ownerUid != null) {
+      unawaited(sync.sync());
     }
   }
 
@@ -51,9 +72,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     const Text('Could not save this match.'),
                     TextButton(
                       onPressed: () => setState(() {
-                        _saveRequest = MatchHistoryStore.instance.save(
-                          widget.result,
-                        );
+                        _saveRequest = _saveResult();
                       }),
                       child: const Text('Retry save'),
                     ),

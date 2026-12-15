@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'LoadingScreen.dart';
-import 'LoginScreen.dart';
 import 'package:json_theme/json_theme.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
+import 'package:provider/provider.dart';
+
+import 'score_sync_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,7 +16,12 @@ void main() async {
   final themeJsonD = jsonDecode(themeStrD);
   final darkTheme = ThemeDecoder.decodeThemeData(themeJsonD)!;
 
-  runApp(MyApp(darkTheme: darkTheme, lightTheme: lightTheme,));
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => ScoreSyncController(),
+      child: MyApp(darkTheme: darkTheme, lightTheme: lightTheme),
+    ),
+  );
 
 }
 

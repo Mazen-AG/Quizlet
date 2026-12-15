@@ -1,8 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'game_setup_screen.dart';
 import 'profilePage.dart';
+import 'score_sync_controller.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -121,6 +123,29 @@ class HomeScreen extends StatelessWidget {
                           detail: 'Play a custom set',
                         ),
                       ]),
+                      Consumer<ScoreSyncController>(
+                        builder: (context, sync, child) {
+                          if (sync.pendingCount == 0 && !sync.hasFailed) {
+                            return const SizedBox.shrink();
+                          }
+                          return Card(
+                            child: ListTile(
+                              leading: const Icon(Icons.sync),
+                              title: Text(
+                                sync.isSyncing
+                                    ? 'Syncing scores…'
+                                    : 'Scores waiting to sync',
+                              ),
+                              trailing: sync.isSyncing
+                                  ? null
+                                  : TextButton(
+                                      onPressed: sync.sync,
+                                      child: const Text('Retry'),
+                                    ),
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   );
                 },

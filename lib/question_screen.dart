@@ -1,20 +1,28 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'game_settings.dart';
 import 'match_result.dart';
 import 'results_screen.dart';
 import 'sample_questions.dart';
+import 'score_sync_controller.dart';
 import 'trivia_api.dart';
 import 'trivia_question.dart';
 import 'trivia_repository.dart';
 
 class QuestionScreen extends StatefulWidget {
-  const QuestionScreen({super.key, required this.settings, this.loadQuestions});
+  const QuestionScreen({
+    super.key,
+    required this.settings,
+    this.loadQuestions,
+    this.challengeId,
+  }) : assert(challengeId == null || loadQuestions != null);
 
   final GameSettings settings;
   final Future<List<TriviaQuestion>> Function(GameSettings)? loadQuestions;
+  final String? challengeId;
 
   @override
   State<QuestionScreen> createState() => _QuestionScreenState();
@@ -44,6 +52,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   bool _usingSamples = false;
   bool _offline = false;
   bool _roundFinished = false;
+  String? _scoreOwner;
 
   int get _player => _index % _players.length;
   TriviaQuestion get _question => _questions[_index];
@@ -51,6 +60,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   @override
   void initState() {
     super.initState();
+    _scoreOwner = context.read<ScoreSyncController?>()?.ownerUid;
     _loadQuestions();
   }
 
@@ -177,7 +187,14 @@ class _QuestionScreenState extends State<QuestionScreen> {
       );
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
-          builder: (_) => ResultsScreen(result: result, saveMatch: true),
+          builder: (_) => ResultsScreen(
+            result: result,
+            saveMatch: true,
+            ownerUid: widget.loadQuestions == null || widget.challengeId != null
+                ? _scoreOwner
+                : null,
+            challengeId: widget.challengeId,
+          ),
         ),
       );
       return;
@@ -225,10 +242,11 @@ class _QuestionScreenState extends State<QuestionScreen> {
                           },
                           child: const Text('Try again'),
                         ),
-                        OutlinedButton(
-                          onPressed: _playSamples,
-                          child: const Text('Play a 5-question sample round'),
-                        ),
+                        if (widget.challengeId == null)
+                          OutlinedButton(
+                            onPressed: _playSamples,
+                            child: const Text('Play a 5-question sample round'),
+                          ),
                       ] else if (_questions.isEmpty) ...[
                         const Center(child: CircularProgressIndicator()),
                         const Text(

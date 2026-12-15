@@ -13,7 +13,11 @@ class MatchHistoryStore {
 
   static final instance = MatchHistoryStore._();
 
-  Future<void> save(MatchResult match) async {
+  Future<void> save(
+    MatchResult match, {
+    String? ownerUid,
+    String? challengeId,
+  }) async {
     final db = await QuizDatabase.open();
     await db.transaction((transaction) async {
       // Repeating a save should keep the original match and its answers.
@@ -55,11 +59,17 @@ class MatchHistoryStore {
           'seconds': answer.seconds,
         });
       }
-      // A leaderboard score belongs to one player. Sample rounds stay local.
-      if (!match.isSample && match.players.length == 1) {
+      // Only authenticated solo rounds have a score owner.
+      if (ownerUid != null && !match.isSample && match.players.length == 1) {
+        batch.rawInsert(
+          'INSERT OR IGNORE INTO players (uid, is_guest) VALUES (?, 0)',
+          [ownerUid],
+        );
         batch.insert('pending_scores', {
           'match_id': match.id,
           'player_index': 0,
+          'owner_uid': ownerUid,
+          'challenge_id': challengeId,
         });
       }
       await batch.commit(noResult: true);

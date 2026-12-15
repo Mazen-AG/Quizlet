@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function registered() {
+      return request.auth != null &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isPlayer(uid) {
+      return registered() && request.auth.uid == uid;
+    }
+
+    function validScore(data) {
+      return data.matchId is string && data.matchId.matches('^[a-zA-Z0-9_-]{1,100}$') &&
+        data.points is int && data.points >= 0 &&
+        data.completedAt is timestamp &&
+        data.completedAt <= request.time + duration.value(5, 'm');
+    }
+
+    function validWeeklyScore(data) {
+      return data.keys().hasAll(['matchId', 'points', 'completedAt', 'week']) &&
+        data.keys().hasOnly(['matchId', 'points', 'completedAt', 'week']) &&
+        validScore(data) &&
+        data.week is string && data.week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function matchesReceipt(uid, data) {
+      return getAfter(
+        /databases/$(database)/documents/players/$(uid)/scores/$(data.matchId)
+      ).data == data;
+    }
+
+    function challengeMember(challengeId) {
+      let challenge = get(/databases/$(database)/documents/challenges/$(challengeId)).data;
+      return registered() && (
+        request.auth.uid == challenge.senderUid ||
+        request.auth.uid == challenge.recipientUid
+      );
+    }
+
+    match /players/{uid}/scores/{matchId} {
+      allow read: if isPlayer(uid);
+      allow create: if isPlayer(uid) &&
+        validWeeklyScore(request.resource.data) &&
+        request.resource.data.matchId == matchId &&
+        getAfter(
+          /databases/$(database)/documents/weekly_leaderboards/$(request.resource.data.week)/entries/$(uid)
+        ).data.points >= request.resource.data.points;
+    }
+
+    match /weekly_leaderboards/{week}/entries/{uid} {
+      allow read: if registered();
+      allow create: if isPlayer(uid) && validWeeklyScore(request.resource.data) &&
+        request.resource.data.week == week && matchesReceipt(uid, request.resource.data);
+      allow update: if isPlayer(uid) && validWeeklyScore(request.resource.data) &&
+        request.resource.data.week == week && matchesReceipt(uid, request.resource.data) &&
+        request.resource.data.points > resource.data.points;
+    }
+
+    match /challenges/{challengeId} {
+      allow get: if registered() && (
+        request.auth.uid == resource.data.senderUid ||
+        request.auth.uid == resource.data.recipientUid
+      );
+      match /attempts/{uid} {
+        function validAttempt(data) {
+          return data.keys().hasAll(['matchId', 'points', 'completedAt']) &&
+            data.keys().hasOnly(['matchId', 'points', 'completedAt']) &&
+            validScore(data);
+        }
+
+        allow read: if challengeMember(challengeId);
+        allow create: if isPlayer(uid) && challengeMember(challengeId) &&
+          validAttempt(request.resource.data);
+        allow update: if isPlayer(uid) && challengeMember(challengeId) &&
+          validAttempt(request.resource.data) &&
+          request.resource.data.matchId != resource.data.matchId && (
+            request.resource.data.completedAt < resource.data.completedAt ||
+            (request.resource.data.completedAt == resource.data.completedAt &&
+              request.resource.data.matchId < resource.data.matchId)
+          );
+      }
+    }
+  }
+}
