@@ -1,5 +1,6 @@
 
 import 'match_result.dart';
+import 'player_store.dart';
 import 'quiz_database.dart';
 
 import 'package:path/path.dart' as path;
@@ -15,7 +16,8 @@ class MatchHistoryStore {
 
   Future<void> save(
     MatchResult match, {
-    String? ownerUid,
+    required LocalPlayer owner,
+    required bool isPack,
     String? challengeId,
   }) async {
     final db = await QuizDatabase.open();
@@ -30,8 +32,13 @@ class MatchHistoryStore {
       if (existing.isNotEmpty) return;
 
       final batch = transaction.batch();
+      batch.rawInsert(
+        'INSERT OR IGNORE INTO players (uid, is_guest) VALUES (?, ?)',
+        [owner.uid, owner.isGuest ? 1 : 0],
+      );
       batch.insert('matches', {
         'id': match.id,
+        'owner_uid': owner.uid,
         'played_at': match.playedAt.millisecondsSinceEpoch,
         'category': match.category,
         'difficulty': match.difficulty,
@@ -59,16 +66,15 @@ class MatchHistoryStore {
           'seconds': answer.seconds,
         });
       }
-      // Only authenticated solo rounds have a score owner.
-      if (ownerUid != null && !match.isSample && match.players.length == 1) {
-        batch.rawInsert(
-          'INSERT OR IGNORE INTO players (uid, is_guest) VALUES (?, 0)',
-          [ownerUid],
-        );
+      // Guests and custom packs keep local history without posting a score.
+      if (!owner.isGuest &&
+          !isPack &&
+          !match.isSample &&
+          match.players.length == 1) {
         batch.insert('pending_scores', {
           'match_id': match.id,
           'player_index': 0,
-          'owner_uid': ownerUid,
+          'owner_uid': owner.uid,
           'challenge_id': challengeId,
         });
       }
@@ -76,16 +82,20 @@ class MatchHistoryStore {
     });
   }
 
-  Future<List<MatchSummary>> loadHistory() async {
+  Future<List<MatchSummary>> loadHistory(String ownerUid) async {
     final db = await QuizDatabase.open();
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT m.id, m.played_at, m.category, m.is_sample,
              COUNT(*) AS players, SUM(p.score) AS score
       FROM matches AS m
       JOIN match_players AS p ON p.match_id = m.id
+      WHERE m.owner_uid = ?
       GROUP BY m.id
       ORDER BY m.played_at DESC, m.id DESC
-    ''');
+    ''',
+      [ownerUid],
+    );
     return [
       for (final row in rows)
         MatchSummary(
@@ -101,9 +111,13 @@ class MatchHistoryStore {
     ];
   }
 
-  Future<MatchResult> loadMatch(String id) async {
+  Future<MatchResult> loadMatch(String ownerUid, String id) async {
     final db = await QuizDatabase.open();
-    final matches = await db.query('matches', where: 'id = ?', whereArgs: [id]);
+    final matches = await db.query(
+      'matches',
+      where: 'owner_uid = ? AND id = ?',
+      whereArgs: [ownerUid, id],
+    );
     if (matches.isEmpty) throw StateError('Match history entry is missing');
     final match = matches.single;
     final players = await db.query(

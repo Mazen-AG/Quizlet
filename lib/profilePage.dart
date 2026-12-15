@@ -1,8 +1,15 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import 'challenges_screen.dart';
+import 'daily_progress.dart';
+import 'leaderboard_card.dart';
+import 'leaderboard_view_model.dart';
 import 'match_history_screen.dart';
-import 'player_store.dart';
+import 'nickname_dialog.dart';
+import 'profile_view_model.dart';
+import 'score_sync_controller.dart';
+import 'settings_screen.dart';
 
 class profilePage extends StatefulWidget {
   const profilePage({super.key});
@@ -12,32 +19,30 @@ class profilePage extends StatefulWidget {
 }
 
 class _profilePageState extends State<profilePage> {
-  late final _user = FirebaseAuth.instance.currentUser;
-  late final _localPlayer = _loadLocalPlayer();
+  late final _daily = DailyProgressStore().load(
+    context.read<ProfileViewModel>().player!.uid,
+  );
 
-  Future<LocalPlayer?> _loadLocalPlayer() async {
-    final user = _user;
-    if (user == null) return null;
-    return PlayerStore().load(user.uid);
+  late final LeaderboardViewModel _board;
+
+  @override
+  void initState() {
+    super.initState();
+    _board = LeaderboardViewModel(context.read<ScoreSyncController>());
   }
 
-  final List<_LeaderboardItem> _leaderboard = const [
-    _LeaderboardItem(rank: 1, name: "Mazen Ahmed (You)", score: "2,450 pts", isCurrentUser: true),
-    _LeaderboardItem(rank: 2, name: "Ahmed Mohamed", score: "2,310 pts"),
-    _LeaderboardItem(rank: 3, name: "Mostafa Khaled", score: "2,180 pts"),
-    _LeaderboardItem(rank: 4, name: "Mohamad Ahmed", score: "1,950 pts"),
-    _LeaderboardItem(rank: 5, name: "Sara Hasan", score: "1,820 pts"),
-    _LeaderboardItem(rank: 6, name: "Alaa Talaat", score: "1,740 pts"),
-    _LeaderboardItem(rank: 7, name: "Omar Ahmed", score: "1,690 pts"),
-    _LeaderboardItem(rank: 8, name: "Yassen Basel", score: "1,550 pts"),
-    _LeaderboardItem(rank: 9, name: "Khaled Alaa", score: "1,420 pts"),
-    _LeaderboardItem(rank: 10, name: "Ahmed Ali", score: "1,380 pts"),
-  ];
+  @override
+  void dispose() {
+    _board.dispose();
+    super.dispose();
+  }
 
   final List<String> _weekDays = const ["M", "T", "W", "T", "F", "S", "S"];
 
   @override
   Widget build(BuildContext context) {
+    final player = context.watch<ProfileViewModel>().player;
+    if (player == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -49,8 +54,8 @@ class _profilePageState extends State<profilePage> {
             icon: const Icon(Icons.settings),
             tooltip: 'Settings',
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Settings clicked')),
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
               );
             },
           )
@@ -65,30 +70,27 @@ class _profilePageState extends State<profilePage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Profile Header Card
-                FutureBuilder<LocalPlayer?>(
-                  future: _localPlayer,
-                  builder: (context, snapshot) {
-                    final player = snapshot.data;
-                    final displayName =
-                        player?.displayName ?? _user?.displayName;
-                    final isGuest =
-                        player?.isGuest ?? _user?.isAnonymous ?? false;
-                    var name = isGuest ? 'Guest' : 'Player';
-                    if (displayName != null && displayName.trim().isNotEmpty) {
-                      name = displayName;
-                    }
-                    return _buildProfileHeader(
-                      theme,
-                      colorScheme,
-                      name: name,
-                      email: player?.email ?? _user?.email,
-                    );
-                  },
+                _buildProfileHeader(
+                  theme,
+                  colorScheme,
+                  name: player.isGuest ? 'Guest' : player.displayName ?? 'Player',
+                  email: player.email,
+                  canEdit: !player.isGuest,
                 ),
                 const SizedBox(height: 16),
 
                 // Stats Summary (World Ranking, Points, Streak)
-                _buildStatsRow(theme, colorScheme),
+                FutureBuilder(
+                  future: _daily,
+                  builder: (context, snapshot) => ListenableBuilder(
+                    listenable: _board,
+                    builder: (context, _) => _buildStatsRow(
+                      theme,
+                      colorScheme,
+                      snapshot.data?.streak(DateTime.now()),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
 
                 Card(
@@ -100,7 +102,7 @@ class _profilePageState extends State<profilePage> {
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const MatchHistoryScreen(),
+                          builder: (_) => MatchHistoryScreen(ownerUid: player.uid),
                         ),
                       );
                     },
@@ -108,12 +110,31 @@ class _profilePageState extends State<profilePage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Quiz Streak Card
-                _buildStreakCard(theme, colorScheme),
+                if (!player.isGuest)
+                  Card(
+                    color: colorScheme.surfaceContainerLow,
+                    child: ListTile(
+                      leading: const Icon(Icons.flag_outlined),
+                      title: const Text('Friend challenges'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ChallengesScreen(uid: player.uid),
+                        ),
+                      ),
+                    ),
+                  ),
+                FutureBuilder(
+                  future: _daily,
+                  builder: (context, snapshot) => _buildStreakCard(
+                    theme,
+                    colorScheme,
+                    snapshot.data ?? const DailyProgress(null, 0),
+                  ),
+                ),
                 const SizedBox(height: 16),
 
-                // Leaderboard Card
-                _buildLeaderboardCard(theme, colorScheme),
+                LeaderboardCard(board: _board, nickname: player.displayName),
               ],
             ),
           ),
@@ -127,6 +148,7 @@ class _profilePageState extends State<profilePage> {
     ColorScheme colorScheme, {
     required String name,
     required String? email,
+    required bool canEdit,
   }) {
     return Card(
       elevation: 2,
@@ -168,6 +190,15 @@ class _profilePageState extends State<profilePage> {
                       ),
                     ),
                   ],
+                  if (canEdit)
+                    TextButton.icon(
+                      onPressed: () => showNicknameDialog(context),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Edit nickname'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colorScheme.onPrimaryContainer,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -177,7 +208,10 @@ class _profilePageState extends State<profilePage> {
     );
   }
 
-  Widget _buildStatsRow(ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildStatsRow(ThemeData theme, ColorScheme colorScheme, int? streak) {
+    final rank = _board.worldRank?.rank;
+    final total = _board.total;
+    final format = MaterialLocalizations.of(context);
     return Row(
       children: [
         Expanded(
@@ -185,9 +219,9 @@ class _profilePageState extends State<profilePage> {
             theme,
             colorScheme,
             icon: Icons.emoji_events,
-            iconColor: Colors.amber,
+            iconColor: colorScheme.primary,
             label: "World Rank",
-            value: "1st",
+            value: rank == null ? '—' : '#${format.formatDecimal(rank)}',
           ),
         ),
         const SizedBox(width: 12),
@@ -196,9 +230,9 @@ class _profilePageState extends State<profilePage> {
             theme,
             colorScheme,
             icon: Icons.stars,
-            iconColor: Colors.orangeAccent,
+            iconColor: colorScheme.secondary,
             label: "Total Score",
-            value: "2,450",
+            value: total == null ? '—' : format.formatDecimal(total),
           ),
         ),
         const SizedBox(width: 12),
@@ -207,9 +241,9 @@ class _profilePageState extends State<profilePage> {
             theme,
             colorScheme,
             icon: Icons.whatshot,
-            iconColor: Colors.deepOrangeAccent,
+            iconColor: colorScheme.tertiary,
             label: "Streak",
-            value: "7 Days",
+            value: streak == null ? '—' : '$streak ${streak == 1 ? 'day' : 'days'}',
           ),
         ),
       ],
@@ -235,6 +269,7 @@ class _profilePageState extends State<profilePage> {
             const SizedBox(height: 8),
             Text(
               value,
+              textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -242,6 +277,7 @@ class _profilePageState extends State<profilePage> {
             const SizedBox(height: 2),
             Text(
               label,
+              textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
               ),
@@ -252,7 +288,19 @@ class _profilePageState extends State<profilePage> {
     );
   }
 
-  Widget _buildStreakCard(ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildStreakCard(ThemeData theme, ColorScheme colorScheme, DailyProgress progress) {
+    final today = DateTime.now();
+    final last = DateTime.tryParse(progress.lastDay ?? '');
+    final start = last == null
+        ? null
+        : DailyProgress.dateKey(DateTime(last.year, last.month, last.day - progress.days + 1));
+    final active = List.generate(7, (i) {
+      final date = DailyProgress.dateKey(
+        DateTime(today.year, today.month, today.day - today.weekday + 1 + i),
+      );
+      return start != null && date.compareTo(start) >= 0 &&
+          date.compareTo(progress.lastDay!) <= 0;
+    });
     return Card(
       elevation: 1,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -277,7 +325,7 @@ class _profilePageState extends State<profilePage> {
                   ],
                 ),
                 Text(
-                  "7/7 Days Active 🔥",
+                  "${active.where((day) => day).length}/7 days in current streak",
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: Colors.deepOrange,
                     fontWeight: FontWeight.bold,
@@ -303,7 +351,7 @@ class _profilePageState extends State<profilePage> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: Colors.green,
+                        color: active[index] ? colorScheme.primaryContainer : colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(10),
                         boxShadow: const [
                           BoxShadow(
@@ -313,9 +361,9 @@ class _profilePageState extends State<profilePage> {
                           )
                         ],
                       ),
-                      child: const Icon(
-                        Icons.check,
-                        color: Colors.white,
+                      child: Icon(
+                        active[index] ? Icons.check : Icons.remove,
+                        color: active[index] ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant,
                         size: 20,
                       ),
                     ),
@@ -328,97 +376,4 @@ class _profilePageState extends State<profilePage> {
       ),
     );
   }
-
-  Widget _buildLeaderboardCard(ThemeData theme, ColorScheme colorScheme) {
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.leaderboard, color: Colors.amber),
-                const SizedBox(width: 8),
-                Text(
-                  "Leaderboard",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _leaderboard.length,
-              separatorBuilder: (context, index) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final item = _leaderboard[index];
-                final isTop3 = item.rank <= 3;
-                final rankColor = item.rank == 1
-                    ? Colors.amber
-                    : item.rank == 2
-                        ? Colors.grey.shade400
-                        : item.rank == 3
-                            ? Colors.brown.shade300
-                            : Colors.white54;
-
-                return Container(
-                  color: item.isCurrentUser
-                      ? colorScheme.primaryContainer.withValues(alpha: 0.4)
-                      : Colors.transparent,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    leading: CircleAvatar(
-                      radius: 16,
-                      backgroundColor: rankColor,
-                      child: Text(
-                        '${item.rank}',
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    title: Text(
-                      item.name,
-                      style: TextStyle(
-                        fontWeight: item.isCurrentUser ? FontWeight.bold : FontWeight.normal,
-                      ),
-                    ),
-                    trailing: Text(
-                      item.score,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LeaderboardItem {
-  final int rank;
-  final String name;
-  final String score;
-  final bool isCurrentUser;
-
-  const _LeaderboardItem({
-    required this.rank,
-    required this.name,
-    required this.score,
-    this.isCurrentUser = false,
-  });
 }

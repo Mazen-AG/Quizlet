@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'leaderboard_week.dart';
 import 'pending_score_store.dart';
 
 class FirestoreScoreStore {
@@ -15,7 +16,8 @@ class FirestoreScoreStore {
   }
 
   Future<void> _uploadSoloScore(PendingScore score) {
-    final week = _weekStart(score.completedAt);
+    final week = leaderboardWeek(score.completedAt);
+    final global = _firestore.doc('global_leaderboard/${score.ownerUid}');
     final receipt = _firestore.doc(
       'players/${score.ownerUid}/scores/${score.matchId}',
     );
@@ -31,9 +33,16 @@ class FirestoreScoreStore {
 
     return _firestore.runTransaction<void>((transaction) async {
       if ((await transaction.get(receipt)).exists) return;
+      final total = (await transaction.get(global)).data()?['points'] as int?;
       final previousBest =
           (await transaction.get(best)).data()?['points'] as int?;
+
+      // Retrying a match must never add its points a second time.
       transaction.set(receipt, result);
+      transaction.set(global, {
+        'matchId': score.matchId,
+        'points': (total ?? 0) + score.points,
+      });
       if (previousBest == null || score.points > previousBest) {
         transaction.set(best, result);
       }
@@ -68,11 +77,5 @@ class FirestoreScoreStore {
         'completedAt': completedAt,
       });
     });
-  }
-
-  String _weekStart(DateTime playedAt) {
-    final day = playedAt.toUtc();
-    final monday = DateTime.utc(day.year, day.month, day.day - day.weekday + 1);
-    return monday.toIso8601String().split('T').first;
   }
 }

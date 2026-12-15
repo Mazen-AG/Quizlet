@@ -20,7 +20,7 @@ service cloud.firestore {
     function validWeeklyScore(data) {
       return data.keys().hasAll(['matchId', 'points', 'completedAt', 'week']) &&
         data.keys().hasOnly(['matchId', 'points', 'completedAt', 'week']) &&
-        validScore(data) &&
+        validScore(data) && data.points <= 1500 &&
         data.week is string && data.week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
     }
 
@@ -38,14 +38,60 @@ service cloud.firestore {
       );
     }
 
+    function nicknameKey(name) {
+      return 'n_' + name.lower();
+    }
+
+    match /players/{uid} {
+      function validProfile() {
+        let name = request.resource.data.nickname;
+        return isPlayer(uid) && request.resource.data.keys().hasOnly(['nickname']) &&
+          name is string && name == name.trim() && name.matches('[^/\\p{C}]{3,15}') &&
+          getAfter(/databases/$(database)/documents/nicknames/$(nicknameKey(name))).data.uid == uid;
+      }
+
+      allow get: if registered();
+      allow create: if validProfile();
+      allow update: if validProfile() && (
+        nicknameKey(resource.data.nickname) == nicknameKey(request.resource.data.nickname) ||
+        !existsAfter(/databases/$(database)/documents/nicknames/$(nicknameKey(resource.data.nickname)))
+      );
+    }
+
+    match /nicknames/{key} {
+      function playerKeyAfter(uid) {
+        return nicknameKey(getAfter(/databases/$(database)/documents/players/$(uid)).data.nickname);
+      }
+
+      allow get: if registered();
+      allow create: if isPlayer(request.resource.data.uid) &&
+        request.resource.data.keys().hasOnly(['uid']) && playerKeyAfter(request.auth.uid) == key;
+      allow delete: if isPlayer(resource.data.uid) && playerKeyAfter(request.auth.uid) != key;
+    }
+
     match /players/{uid}/scores/{matchId} {
       allow read: if isPlayer(uid);
       allow create: if isPlayer(uid) &&
         validWeeklyScore(request.resource.data) &&
         request.resource.data.matchId == matchId &&
+        getAfter(/databases/$(database)/documents/global_leaderboard/$(uid)).data.matchId == matchId &&
         getAfter(
           /databases/$(database)/documents/weekly_leaderboards/$(request.resource.data.week)/entries/$(uid)
         ).data.points >= request.resource.data.points;
+    }
+
+    match /global_leaderboard/{uid} {
+      function addsNewScore(previousPoints) {
+        let data = request.resource.data;
+        let receipt = /databases/$(database)/documents/players/$(uid)/scores/$(data.matchId);
+        return data.keys().hasOnly(['points', 'matchId']) &&
+          data.points is int && !exists(receipt) &&
+          data.points == previousPoints + getAfter(receipt).data.points;
+      }
+
+      allow read: if registered();
+      allow create: if isPlayer(uid) && addsNewScore(0);
+      allow update: if isPlayer(uid) && addsNewScore(resource.data.points);
     }
 
     match /weekly_leaderboards/{week}/entries/{uid} {
@@ -57,8 +103,44 @@ service cloud.firestore {
         request.resource.data.points > resource.data.points;
     }
 
+    match /shared_question_packs/{code} {
+      allow get: if registered();
+      allow create: if registered() && code.matches('^[a-zA-Z0-9]{20}$') &&
+        request.resource.data.keys().hasAll(['ownerUid', 'title', 'questions', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['ownerUid', 'title', 'questions', 'createdAt']) &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.title is string && request.resource.data.title.size() > 0 &&
+        request.resource.data.questions is list &&
+        request.resource.data.questions.size() >= 5 && request.resource.data.questions.size() <= 50 &&
+        request.resource.data.createdAt == request.time;
+    }
+
+    match /challenge_players/{uid} {
+      allow get: if registered();
+      allow create, update: if isPlayer(uid) &&
+        request.resource.data.keys().hasOnly(['active']) &&
+        request.resource.data.active == true;
+    }
+
     match /challenges/{challengeId} {
-      allow get: if registered() && (
+      function validChallenge(data) {
+        return data.keys().hasOnly([
+          'senderUid', 'recipientUid', 'category', 'difficulty', 'questions', 'createdAt'
+        ]) &&
+          data.senderUid == request.auth.uid &&
+          data.recipientUid is string &&
+          data.recipientUid.matches('^[a-zA-Z0-9]{20,128}$') &&
+          data.senderUid != data.recipientUid &&
+          exists(/databases/$(database)/documents/challenge_players/$(data.recipientUid)) &&
+          data.category is string &&
+          data.category.size() > 0 && data.category.size() <= 120 &&
+          data.difficulty in ['Any difficulty', 'Easy', 'Medium', 'Hard'] &&
+          data.questions is list &&
+          data.questions.size() >= 5 && data.questions.size() <= 50 &&
+          data.createdAt == request.time;
+      }
+      allow create: if registered() && validChallenge(request.resource.data);
+      allow read: if registered() && (
         request.auth.uid == resource.data.senderUid ||
         request.auth.uid == resource.data.recipientUid
       );

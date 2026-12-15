@@ -25,6 +25,44 @@ class TriviaQuestion {
     );
   }
 
+  factory TriviaQuestion.fromSharedJson(Object? json) {
+    if (json is Map) {
+      final text = json['text'];
+      final options = json['answers'];
+      final index = json['correctIndex'];
+      if (text is String &&
+          text.trim().isNotEmpty &&
+          options is List &&
+          options.length == 4 &&
+          options.every(
+            (answer) => answer is String && answer.trim().isNotEmpty,
+          ) &&
+          index is int &&
+          index >= 0 &&
+          index < options.length) {
+        final answers = List<String>.unmodifiable(options);
+        if (answers
+                .map((answer) => answer.trim().toLowerCase())
+                .toSet()
+                .length ==
+            4) {
+          return TriviaQuestion(
+            text: text,
+            answers: answers,
+            correctAnswer: answers[index],
+          );
+        }
+      }
+    }
+    throw const FormatException('Invalid shared question.');
+  }
+
+  Map<String, Object> toSharedJson() => {
+    'text': text,
+    'answers': answers,
+    'correctIndex': answers.indexOf(correctAnswer),
+  };
+
   final String text;
   final List<String> answers;
   final String correctAnswer;

@@ -22,7 +22,7 @@ class QuizDatabase {
     return openDatabase(
       filename,
       password: password,
-      version: 5,
+      version: 6,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
         await db.execute('PRAGMA temp_store = MEMORY');
@@ -72,12 +72,14 @@ class QuizDatabase {
         await _createPendingScores(db);
         await _createPlayersAndPacks(db);
         await _addScoreOwnership(db);
+        await _addMatchOwnership(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createQuestionCache(db);
         if (oldVersion < 3) await _createPendingScores(db);
         if (oldVersion < 4) await _createPlayersAndPacks(db);
         if (oldVersion < 5) await _addScoreOwnership(db);
+        if (oldVersion < 6) await _addMatchOwnership(db);
       },
     );
   }
@@ -157,6 +159,21 @@ class QuizDatabase {
     await db.execute('ALTER TABLE pending_scores ADD COLUMN challenge_id TEXT');
     await db.execute(
       'CREATE INDEX pending_scores_owner ON pending_scores (owner_uid)',
+    );
+  }
+
+  static Future<void> _addMatchOwnership(Database db) async {
+    await db.execute(
+      'ALTER TABLE matches ADD COLUMN owner_uid TEXT REFERENCES players(uid)',
+    );
+    // Older matches only have a known owner if their score is still queued.
+    await db.execute('''
+      UPDATE matches SET owner_uid = (
+        SELECT owner_uid FROM pending_scores WHERE match_id = matches.id
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX matches_by_owner ON matches (owner_uid, played_at DESC)',
     );
   }
 }

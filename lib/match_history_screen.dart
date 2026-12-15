@@ -5,7 +5,9 @@ import 'match_result.dart';
 import 'results_screen.dart';
 
 class MatchHistoryScreen extends StatefulWidget {
-  const MatchHistoryScreen({super.key});
+  const MatchHistoryScreen({super.key, required this.ownerUid});
+
+  final String ownerUid;
 
   @override
   State<MatchHistoryScreen> createState() => _MatchHistoryScreenState();
@@ -19,14 +21,14 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
   @override
   void initState() {
     super.initState();
-    _matches = _store.loadHistory();
+    _matches = _store.loadHistory(widget.ownerUid);
   }
 
   Future<void> _openMatch(MatchSummary summary) async {
     if (_openingId != null) return;
     setState(() => _openingId = summary.id);
     try {
-      final result = await _store.loadMatch(summary.id);
+      final result = await _store.loadMatch(widget.ownerUid, summary.id);
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => ResultsScreen(result: result)),
@@ -63,7 +65,7 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
                     const Text('Could not load match history.'),
                     TextButton(
                       onPressed: () => setState(() {
-                        _matches = _store.loadHistory();
+                        _matches = _store.loadHistory(widget.ownerUid);
                       }),
                       child: const Text('Retry'),
                     ),

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'home_screen.dart';
 import 'LoginScreen.dart';
 import 'player_store.dart';
+import 'profile_view_model.dart';
 import 'quiz_database.dart';
 import 'score_sync_controller.dart';
 
@@ -31,20 +32,16 @@ class _AuthGateState extends State<AuthGate> {
     }
     await Firebase.initializeApp();
     await for (final user in FirebaseAuth.instance.userChanges()) {
-      if (user != null) {
-        try {
-          await PlayerStore().save(
-            LocalPlayer(
-              uid: user.uid,
-              isGuest: user.isAnonymous,
-              displayName: user.displayName,
-              email: user.email,
-            ),
-          );
-        } catch (error) {
-          debugPrint('Could not save the local player profile: $error');
-        }
-      }
+      if (!mounted) return;
+      await context.read<ProfileViewModel>().setPlayer(
+        user == null
+            ? null
+            : LocalPlayer(
+                uid: user.uid,
+                isGuest: user.isAnonymous,
+                email: user.email,
+              ),
+      );
       if (!mounted) return;
       context.read<ScoreSyncController>().setOwner(
         user == null || user.isAnonymous ? null : user.uid,
@@ -84,7 +81,10 @@ class _AuthGateState extends State<AuthGate> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        return snapshot.data == null ? const Loginscreen() : const HomeScreen();
+        final user = snapshot.data;
+        return user == null
+            ? const Loginscreen()
+            : HomeScreen(key: ValueKey(user.uid));
       },
     );
   }

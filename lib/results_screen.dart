@@ -3,23 +3,31 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'daily_progress.dart';
 import 'match_history_store.dart';
 import 'match_result.dart';
+import 'player_store.dart';
 import 'score_sync_controller.dart';
 
 class ResultsScreen extends StatefulWidget {
   const ResultsScreen({
     super.key,
     required this.result,
-    this.saveMatch = false,
-    this.ownerUid,
+    this.owner,
+    this.isPack = false,
     this.challengeId,
+    this.dailyOwnerUid,
+    this.dailyDate,
+    this.onSaved,
   });
 
   final MatchResult result;
-  final bool saveMatch;
-  final String? ownerUid;
+  final LocalPlayer? owner;
+  final bool isPack;
   final String? challengeId;
+  final String? dailyOwnerUid;
+  final DateTime? dailyDate;
+  final VoidCallback? onSaved;
 
   @override
   State<ResultsScreen> createState() => _ResultsScreenState();
@@ -31,22 +39,29 @@ class _ResultsScreenState extends State<ResultsScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.saveMatch) {
+    if (widget.owner != null) {
       _saveRequest = _saveResult();
     }
   }
 
   Future<void> _saveResult() async {
     final sync = context.read<ScoreSyncController?>();
-    final ownerUid = widget.ownerUid;
+    final owner = widget.owner!;
     await MatchHistoryStore.instance.save(
       widget.result,
-      ownerUid: ownerUid,
+      owner: owner,
+      isPack: widget.isPack,
       challengeId: widget.challengeId,
     );
-    if (sync != null && ownerUid != null) {
+    final dailyUid = widget.dailyOwnerUid;
+    final dailyDate = widget.dailyDate;
+    if (dailyUid != null && dailyDate != null && !widget.result.isSample) {
+      await DailyProgressStore().record(dailyUid, dailyDate);
+    }
+    if (sync != null && sync.ownerUid == owner.uid && !widget.isPack) {
       unawaited(sync.sync());
     }
+    widget.onSaved?.call();
   }
 
   @override

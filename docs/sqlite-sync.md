@@ -8,11 +8,17 @@ there is a failed upload and the app is open, and tries again on resume
 or when another round is saved. Old entries without a UID are kept locally.
 
 - **Retried score upload.** Use the local match ID as the document ID under
-  the player's scores. Firestore writes this receipt and the weekly update
-  in one transaction. If a response is lost, the retry finds the receipt
-  and acknowledges the same score without writing it again.
-- **Weekly best score.** Use the Monday UTC date of the completed match as
-  the week ID. Compare the new score with the player's saved best in the same
+  the player's scores. Firestore saves the receipt, adds the points to the
+  global total and checks the weekly best in one transaction. If a response
+  is lost, the retry finds the receipt and skips the whole update.
+- **Global rank.** Add each registered player's solo and daily scores.
+  Guest, sample, pass-and-play and custom pack rounds stay local. Friend
+  challenges have their own results. On both boards the rank is one plus
+  the number of players with more points, so tied players share a rank.
+- **Weekly best score.** Each week starts on Monday at midnight in Cairo.
+  Convert the match completion time to Africa/Cairo before finding the
+  Monday date, including for scores uploaded later from the offline queue.
+  Compare the new score with the player's saved best in the same
   transaction. The highest score wins and equal scores keep the saved result.
 - **Repeated challenge attempt.** Each challenge has one attempt document
   per participant. The earliest completion timestamp takes precedence, with

@@ -5,9 +5,10 @@ import 'package:provider/provider.dart';
 
 import 'game_settings.dart';
 import 'match_result.dart';
+import 'player_store.dart';
+import 'profile_view_model.dart';
 import 'results_screen.dart';
 import 'sample_questions.dart';
-import 'score_sync_controller.dart';
 import 'trivia_api.dart';
 import 'trivia_question.dart';
 import 'trivia_repository.dart';
@@ -18,11 +19,18 @@ class QuestionScreen extends StatefulWidget {
     required this.settings,
     this.loadQuestions,
     this.challengeId,
-  }) : assert(challengeId == null || loadQuestions != null);
+    this.dailyOwnerUid,
+    this.dailyDate,
+    this.onSaved,
+  }) : assert(challengeId == null || loadQuestions != null),
+       assert((dailyOwnerUid == null) == (dailyDate == null));
 
   final GameSettings settings;
   final Future<List<TriviaQuestion>> Function(GameSettings)? loadQuestions;
   final String? challengeId;
+  final String? dailyOwnerUid;
+  final DateTime? dailyDate;
+  final VoidCallback? onSaved;
 
   @override
   State<QuestionScreen> createState() => _QuestionScreenState();
@@ -52,15 +60,17 @@ class _QuestionScreenState extends State<QuestionScreen> {
   bool _usingSamples = false;
   bool _offline = false;
   bool _roundFinished = false;
-  String? _scoreOwner;
+  late final LocalPlayer _owner;
 
   int get _player => _index % _players.length;
   TriviaQuestion get _question => _questions[_index];
+  bool get _isPack =>
+      widget.loadQuestions != null && widget.challengeId == null;
 
   @override
   void initState() {
     super.initState();
-    _scoreOwner = context.read<ScoreSyncController?>()?.ownerUid;
+    _owner = context.read<ProfileViewModel>().player!;
     _loadQuestions();
   }
 
@@ -89,7 +99,11 @@ class _QuestionScreenState extends State<QuestionScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = error is TriviaException
+        _error = _isPack
+            ? 'Could not open this question pack.'
+            : widget.challengeId != null
+            ? 'Could not load this challenge. Try again online.'
+            : error is TriviaException
             ? error.message
             : 'Could not load questions. Check your connection and try again.';
       });
@@ -189,11 +203,12 @@ class _QuestionScreenState extends State<QuestionScreen> {
         MaterialPageRoute<void>(
           builder: (_) => ResultsScreen(
             result: result,
-            saveMatch: true,
-            ownerUid: widget.loadQuestions == null || widget.challengeId != null
-                ? _scoreOwner
-                : null,
+            owner: _owner,
+            isPack: _isPack,
             challengeId: widget.challengeId,
+            dailyOwnerUid: widget.dailyOwnerUid,
+            dailyDate: widget.dailyDate,
+            onSaved: widget.onSaved,
           ),
         ),
       );
@@ -242,7 +257,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
                           },
                           child: const Text('Try again'),
                         ),
-                        if (widget.challengeId == null)
+                        if (widget.loadQuestions == null)
                           OutlinedButton(
                             onPressed: _playSamples,
                             child: const Text('Play a 5-question sample round'),
@@ -352,6 +367,10 @@ class _QuestionScreenState extends State<QuestionScreen> {
       Text(
         _usingSamples
             ? 'Sample round'
+            : _isPack
+            ? 'Custom question pack'
+            : widget.challengeId != null
+            ? 'Friend challenge'
             : _offline
             ? 'Offline · Saved questions from Open Trivia Database'
             : 'Questions from Open Trivia Database',

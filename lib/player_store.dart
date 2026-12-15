@@ -12,6 +12,9 @@ class LocalPlayer {
   final bool isGuest;
   final String? displayName;
   final String? email;
+
+  LocalPlayer withNickname(String? name) =>
+      LocalPlayer(uid: uid, isGuest: isGuest, displayName: name, email: email);
 }
 
 class PlayerStore {

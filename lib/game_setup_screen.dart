@@ -12,10 +12,12 @@ class GameSetupScreen extends StatefulWidget {
     super.key,
     this.onStart,
     this.initialPassAndPlay = false,
+    this.challengeSetup = false,
   });
 
   final ValueChanged<GameSettings>? onStart;
   final bool initialPassAndPlay;
+  final bool challengeSetup;
 
   @override
   State<GameSetupScreen> createState() => _GameSetupScreenState();
@@ -115,7 +117,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Game Setup'),
+        title: Text(widget.challengeSetup ? 'Challenge setup' : 'Game Setup'),
         actions: [
           IconButton(
             tooltip: 'Profile',
@@ -151,9 +153,15 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                           style: theme.textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 8),
-                        const Text('Pick your questions and who’s playing.'),
+                        Text(
+                          widget.challengeSetup
+                              ? 'Both players will get these questions.'
+                              : 'Pick your questions and who’s playing.',
+                        ),
                         const SizedBox(height: 16),
-                        if (wide)
+                        if (widget.challengeSetup)
+                          quizOptions
+                        else if (wide)
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -171,7 +179,11 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                         FilledButton.icon(
                           onPressed: _startQuiz,
                           icon: const Icon(Icons.play_arrow_rounded),
-                          label: const Text('Start quiz'),
+                          label: Text(
+                            widget.challengeSetup
+                                ? 'Send challenge'
+                                : 'Start quiz',
+                          ),
                         ),
                       ],
                     ),
