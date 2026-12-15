@@ -55,6 +55,13 @@ class MatchHistoryStore {
           'seconds': answer.seconds,
         });
       }
+      // A leaderboard score belongs to one player. Sample rounds stay local.
+      if (!match.isSample && match.players.length == 1) {
+        batch.insert('pending_scores', {
+          'match_id': match.id,
+          'player_index': 0,
+        });
+      }
       await batch.commit(noResult: true);
     });
   }

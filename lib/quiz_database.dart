@@ -17,7 +17,7 @@ class QuizDatabase {
   static Future<Database> _open() async {
     return openDatabase(
       path.join(await getDatabasesPath(), 'quizlet.db'),
-      version: 2,
+      version: 3,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('''
@@ -61,9 +61,11 @@ class QuizDatabase {
           'ON match_answers (match_id, player_index)',
         );
         await _createQuestionCache(db);
+        await _createPendingScores(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createQuestionCache(db);
+        if (oldVersion < 3) await _createPendingScores(db);
       },
     );
   }
@@ -89,5 +91,16 @@ class QuizDatabase {
       'CREATE INDEX questions_by_category '
       'ON cached_questions (category, used, difficulty)',
     );
+  }
+
+  static Future<void> _createPendingScores(Database db) async {
+    await db.execute('''
+      CREATE TABLE pending_scores (
+        match_id TEXT PRIMARY KEY NOT NULL,
+        player_index INTEGER NOT NULL,
+        FOREIGN KEY (match_id, player_index)
+          REFERENCES match_players(match_id, player_index) ON DELETE CASCADE
+      )
+    ''');
   }
 }
