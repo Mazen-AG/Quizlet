@@ -3,6 +3,7 @@ import 'profilePage.dart';
 import 'game_settings.dart';
 import 'question_screen.dart';
 import 'trivia_api.dart';
+import 'trivia_repository.dart';
 
 export 'game_settings.dart';
 
@@ -22,6 +23,7 @@ class GameSetupScreen extends StatefulWidget {
 
 class _GameSetupScreenState extends State<GameSetupScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _trivia = TriviaRepository();
 
   // The controllers stay here so switching layouts keeps the player names.
   final _names = List.generate(4, (_) => TextEditingController());
@@ -31,6 +33,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   Map<int, String> _categories = TriviaApi.basicCategories;
   bool _loadingCategories = true;
   bool _categoryLoadFailed = false;
+  bool _savedCategories = false;
   String _difficulty = 'Any difficulty';
   int _questionCount = 10;
   int _playerCount = 2;
@@ -44,15 +47,16 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
 
   Future<void> _loadCategories() async {
     try {
-      final categories = await TriviaApi.shared.fetchCategories();
+      final result = await _trivia.loadCategories();
       if (!mounted) return;
       setState(() {
-        _categories = categories;
+        _categories = result.categories;
+        _savedCategories = result.offline;
         if (!_categories.containsKey(_categoryId)) _categoryId = _anyCategory;
         _loadingCategories = false;
         _categoryLoadFailed = false;
       });
-    } on TriviaException {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _loadingCategories = false;
@@ -205,12 +209,16 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
             ),
             if (_loadingCategories)
               const Text('Loading categories…')
-            else if (_categoryLoadFailed)
+            else if (_categoryLoadFailed || _savedCategories)
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 8,
                 children: [
-                  const Text('Showing basic categories.'),
+                  Text(
+                    _savedCategories
+                        ? 'Showing saved categories.'
+                        : 'Showing basic categories.',
+                  ),
                   TextButton(
                     onPressed: () {
                       setState(() => _loadingCategories = true);

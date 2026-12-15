@@ -54,9 +54,10 @@ Object? _responseCode(Object? data) {
 }
 
 class TriviaException implements Exception {
-  const TriviaException(this.message);
+  const TriviaException(this.message, {this.canUseCache = false});
 
   final String message;
+  final bool canUseCache;
 
   static TriviaException? forResponseCode(Object? code) {
     return switch (code) {
@@ -87,14 +88,17 @@ class TriviaException implements Exception {
       DioExceptionType.sendTimeout ||
       DioExceptionType.receiveTimeout => const TriviaException(
         'The trivia service took too long to respond. Try again.',
+        canUseCache: true,
       ),
       DioExceptionType.connectionError => const TriviaException(
         'Could not reach the trivia service. Check your connection.',
+        canUseCache: true,
       ),
       _ =>
         forResponseCode(_responseCode(error.response?.data)) ??
-            const TriviaException(
+            TriviaException(
               'The trivia service is unavailable. Try again.',
+              canUseCache: (error.response?.statusCode ?? 0) >= 500,
             ),
     };
   }

@@ -8,6 +8,7 @@ import 'results_screen.dart';
 import 'sample_questions.dart';
 import 'trivia_api.dart';
 import 'trivia_question.dart';
+import 'trivia_repository.dart';
 
 class QuestionScreen extends StatefulWidget {
   const QuestionScreen({super.key, required this.settings, this.loadQuestions});
@@ -23,6 +24,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   static const _questionSeconds = 20;
 
   final _scroll = ScrollController();
+  final _trivia = TriviaRepository();
   final _usedFiftyFifty = <int>{};
   final _usedSkip = <int>{};
   final _hiddenAnswers = <String>{};
@@ -40,6 +42,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   int _index = 0;
   int _secondsLeft = _questionSeconds;
   bool _usingSamples = false;
+  bool _offline = false;
   bool _roundFinished = false;
 
   int get _player => _index % _players.length;
@@ -60,13 +63,18 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
   Future<void> _loadQuestions() async {
     try {
-      final load = widget.loadQuestions ?? TriviaApi.shared.fetchQuestions;
-      final questions = await load(widget.settings);
+      final load = widget.loadQuestions;
+      final round = load == null
+          ? await _trivia.loadRound(widget.settings)
+          : (questions: await load(widget.settings), offline: false);
       if (!mounted) return;
-      if (questions.isEmpty) {
+      if (round.questions.isEmpty) {
         throw const TriviaException('No questions could be loaded.');
       }
-      setState(() => _questions = questions);
+      setState(() {
+        _questions = round.questions;
+        _offline = round.offline;
+      });
       _startTimer();
     } catch (error) {
       if (!mounted) return;
@@ -83,12 +91,19 @@ class _QuestionScreenState extends State<QuestionScreen> {
     setState(() {
       _error = null;
       _usingSamples = true;
+      _offline = false;
       _questions = sampleQuestions;
     });
     _startTimer();
   }
 
   void _startTimer() {
+    // Only count a question when it is shown, in case the player leaves early.
+    if (_offline) {
+      _trivia.markShown(_question).catchError((Object error) {
+        debugPrint('Could not update offline progress: $error');
+      });
+    }
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (timer.tick >= _questionSeconds) {
         setState(() => _secondsLeft = 0);
@@ -317,7 +332,11 @@ class _QuestionScreenState extends State<QuestionScreen> {
           ],
         ),
       Text(
-        _usingSamples ? 'Sample round' : 'Questions from Open Trivia Database',
+        _usingSamples
+            ? 'Sample round'
+            : _offline
+            ? 'Offline · Saved questions from Open Trivia Database'
+            : 'Questions from Open Trivia Database',
         style: theme.textTheme.bodySmall,
       ),
     ];
