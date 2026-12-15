@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'home_screen.dart';
 import 'LoginScreen.dart';
+import 'player_store.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -17,7 +18,23 @@ class _AuthGateState extends State<AuthGate> {
 
   Stream<User?> _watchSession() async* {
     await Firebase.initializeApp();
-    yield* FirebaseAuth.instance.authStateChanges();
+    await for (final user in FirebaseAuth.instance.userChanges()) {
+      if (user != null) {
+        try {
+          await PlayerStore().save(
+            LocalPlayer(
+              uid: user.uid,
+              isGuest: user.isAnonymous,
+              displayName: user.displayName,
+              email: user.email,
+            ),
+          );
+        } catch (error) {
+          debugPrint('Could not save the local player profile: $error');
+        }
+      }
+      yield user;
+    }
   }
 
   @override

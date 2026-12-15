@@ -17,7 +17,7 @@ class QuizDatabase {
   static Future<Database> _open() async {
     return openDatabase(
       path.join(await getDatabasesPath(), 'quizlet.db'),
-      version: 3,
+      version: 4,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('''
@@ -62,10 +62,12 @@ class QuizDatabase {
         );
         await _createQuestionCache(db);
         await _createPendingScores(db);
+        await _createPlayersAndPacks(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createQuestionCache(db);
         if (oldVersion < 3) await _createPendingScores(db);
+        if (oldVersion < 4) await _createPlayersAndPacks(db);
       },
     );
   }
@@ -100,6 +102,39 @@ class QuizDatabase {
         player_index INTEGER NOT NULL,
         FOREIGN KEY (match_id, player_index)
           REFERENCES match_players(match_id, player_index) ON DELETE CASCADE
+      )
+    ''');
+  }
+
+  static Future<void> _createPlayersAndPacks(Database db) async {
+    await db.execute('''
+      CREATE TABLE players (
+        uid TEXT PRIMARY KEY NOT NULL,
+        display_name TEXT,
+        email TEXT,
+        is_guest INTEGER NOT NULL CHECK (is_guest IN (0, 1))
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE question_packs (
+        id INTEGER PRIMARY KEY,
+        owner_uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
+        title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX packs_by_owner ON question_packs '
+      '(owner_uid, updated_at DESC, id DESC)',
+    );
+    await db.execute('''
+      CREATE TABLE pack_questions (
+        pack_id INTEGER NOT NULL REFERENCES question_packs(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL CHECK (position >= 0),
+        question TEXT NOT NULL CHECK (length(trim(question)) > 0),
+        answers TEXT NOT NULL,
+        correct_index INTEGER NOT NULL CHECK (correct_index BETWEEN 0 AND 3),
+        PRIMARY KEY (pack_id, position)
       )
     ''');
   }

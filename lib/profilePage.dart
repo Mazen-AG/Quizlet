@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'match_history_screen.dart';
+import 'player_store.dart';
 
 class profilePage extends StatefulWidget {
   const profilePage({super.key});
@@ -10,6 +12,15 @@ class profilePage extends StatefulWidget {
 }
 
 class _profilePageState extends State<profilePage> {
+  late final _user = FirebaseAuth.instance.currentUser;
+  late final _localPlayer = _loadLocalPlayer();
+
+  Future<LocalPlayer?> _loadLocalPlayer() async {
+    final user = _user;
+    if (user == null) return null;
+    return PlayerStore().load(user.uid);
+  }
+
   final List<_LeaderboardItem> _leaderboard = const [
     _LeaderboardItem(rank: 1, name: "Mazen Ahmed (You)", score: "2,450 pts", isCurrentUser: true),
     _LeaderboardItem(rank: 2, name: "Ahmed Mohamed", score: "2,310 pts"),
@@ -54,7 +65,26 @@ class _profilePageState extends State<profilePage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Profile Header Card
-                _buildProfileHeader(theme, colorScheme),
+                FutureBuilder<LocalPlayer?>(
+                  future: _localPlayer,
+                  builder: (context, snapshot) {
+                    final player = snapshot.data;
+                    final displayName =
+                        player?.displayName ?? _user?.displayName;
+                    final isGuest =
+                        player?.isGuest ?? _user?.isAnonymous ?? false;
+                    var name = isGuest ? 'Guest' : 'Player';
+                    if (displayName != null && displayName.trim().isNotEmpty) {
+                      name = displayName;
+                    }
+                    return _buildProfileHeader(
+                      theme,
+                      colorScheme,
+                      name: name,
+                      email: player?.email ?? _user?.email,
+                    );
+                  },
+                ),
                 const SizedBox(height: 16),
 
                 // Stats Summary (World Ranking, Points, Streak)
@@ -92,7 +122,12 @@ class _profilePageState extends State<profilePage> {
     );
   }
 
-  Widget _buildProfileHeader(ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildProfileHeader(
+    ThemeData theme,
+    ColorScheme colorScheme, {
+    required String name,
+    required String? email,
+  }) {
     return Card(
       elevation: 2,
       color: colorScheme.primaryContainer,
@@ -116,34 +151,23 @@ class _profilePageState extends State<profilePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Mazen Ahmed",
+                    name,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colorScheme.onPrimaryContainer,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    "Mazen.Ahmed@example.com",
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      "Rank #1 • Quiz Master",
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onPrimary,
-                        fontWeight: FontWeight.bold,
+                  if (email != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      email,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onPrimaryContainer.withValues(
+                          alpha: 0.8,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
