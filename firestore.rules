@@ -1,0 +1,53 @@
+rules_version = '2';
+// Security rules for Quiz Arena (Cloud Firestore, free Spark plan).
+// Deploy with: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isUser(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /players/{uid} {
+      allow read: if signedIn();
+      allow write: if isUser(uid);
+    }
+
+    // Nickname -> uid. A nickname can only be claimed if free or already yours.
+    match /nicknames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // One document per counted match (idempotency key = match id).
+    match /scores/{matchId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.player_id == request.auth.uid;
+    }
+
+    match /leaderboard_global/{uid} {
+      allow read: if signedIn();
+      allow write: if isUser(uid);
+    }
+
+    match /leaderboard_weekly/{week}/players/{uid} {
+      allow read: if signedIn();
+      allow write: if isUser(uid);
+    }
+
+    match /challenges/{id} {
+      allow read: if signedIn() &&
+        (resource.data.from_id == request.auth.uid || resource.data.to_id == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.from_id == request.auth.uid;
+      // Players may only add their own attempt.
+      allow update: if signedIn() &&
+        (resource.data.from_id == request.auth.uid || resource.data.to_id == request.auth.uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attempts']);
+    }
+
+    match /packs/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner_id == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.owner_id == request.auth.uid;
+    }
+  }
+}
