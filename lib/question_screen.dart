@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'game_engine.dart';
 import 'game_settings.dart';
 import 'match_result.dart';
 import 'player_store.dart';
@@ -12,6 +13,9 @@ import 'sample_questions.dart';
 import 'trivia_api.dart';
 import 'trivia_question.dart';
 import 'trivia_repository.dart';
+import 'voice_command_button.dart';
+import 'voice_commands.dart';
+import 'voice_service.dart';
 
 class QuestionScreen extends StatefulWidget {
   const QuestionScreen({
@@ -49,6 +53,8 @@ class _QuestionScreenState extends State<QuestionScreen> {
       ? ['You']
       : widget.settings.playerNames;
   late final _scores = List.filled(_players.length, 0);
+  late final _streaks = StreakTracker(_players.length);
+  final _game = GameStateMachine();
 
   var _questions = <TriviaQuestion>[];
   Timer? _timer;
@@ -59,7 +65,6 @@ class _QuestionScreenState extends State<QuestionScreen> {
   int _secondsLeft = _questionSeconds;
   bool _usingSamples = false;
   bool _offline = false;
-  bool _roundFinished = false;
   late final LocalPlayer _owner;
 
   int get _player => _index % _players.length;
@@ -76,6 +81,12 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
   @override
   void dispose() {
+    final voice = VoiceService.instance;
+    unawaited(voice.stopSpeaking());
+    if (voice.isListening) {
+      // Stop after this frame so the app bar is not rebuilt while closing.
+      scheduleMicrotask(() => unawaited(voice.stopListening()));
+    }
     _timer?.cancel();
     _scroll.dispose();
     super.dispose();
@@ -94,6 +105,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
       setState(() {
         _questions = round.questions;
         _offline = round.offline;
+        _game.start();
       });
       _startTimer();
     } catch (error) {
@@ -117,11 +129,13 @@ class _QuestionScreenState extends State<QuestionScreen> {
       _usingSamples = true;
       _offline = false;
       _questions = sampleQuestions;
+      _game.start();
     });
     _startTimer();
   }
 
   void _startTimer() {
+    _readQuestionIfEnabled();
     // Only count a question when it is shown, in case the player leaves early.
     if (_offline) {
       _trivia.markShown(_question).catchError((Object error) {
@@ -141,6 +155,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   void _finishQuestion([String? answer]) {
     if (_feedback != null) return;
     _timer?.cancel();
+    unawaited(VoiceService.instance.stopSpeaking());
     final correct = answer == _question.correctAnswer;
     final outcome = switch ((correct, answer, _secondsLeft)) {
       (true, _, _) => AnswerOutcome.correct,
@@ -148,9 +163,14 @@ class _QuestionScreenState extends State<QuestionScreen> {
       (_, null, _) => AnswerOutcome.skipped,
       _ => AnswerOutcome.incorrect,
     };
+    final streak = _streaks.record(_player, correct);
     setState(() {
       _selectedAnswer = answer;
-      if (correct) _scores[_player] += 10 + _secondsLeft;
+      _scores[_player] += Scoring.pointsFor(
+        correct: correct,
+        secondsLeft: _secondsLeft,
+        streak: streak,
+      );
       _feedback = outcome.label;
       _answers.add(
         MatchAnswer(
@@ -166,14 +186,9 @@ class _QuestionScreenState extends State<QuestionScreen> {
   }
 
   void _useFiftyFifty() {
-    final wrongAnswers =
-        _question.answers
-            .where((answer) => answer != _question.correctAnswer)
-            .toList()
-          ..shuffle();
     setState(() {
       _usedFiftyFifty.add(_player);
-      _hiddenAnswers.addAll(wrongAnswers.take(2));
+      _hiddenAnswers.addAll(fiftyFiftyHidden(_question));
     });
   }
 
@@ -183,9 +198,9 @@ class _QuestionScreenState extends State<QuestionScreen> {
   }
 
   void _nextQuestion() {
-    if (_feedback == null || _roundFinished) return;
+    if (_feedback == null || _game.isFinished) return;
     if (_index + 1 == _questions.length) {
-      _roundFinished = true;
+      _game.finish();
       final result = MatchResult(
         playedAt: DateTime.now(),
         category: _usingSamples ? 'Mixed trivia' : widget.settings.category,
@@ -225,12 +240,79 @@ class _QuestionScreenState extends State<QuestionScreen> {
     _startTimer();
   }
 
+  void _readQuestion() {
+    if (_questions.isEmpty) return;
+    unawaited(
+      VoiceService.instance.speak(
+        questionScript(_question, number: _index + 1, hidden: _hiddenAnswers),
+      ),
+    );
+  }
+
+  void _readQuestionIfEnabled() {
+    if (VoiceService.instance.readAloud) _readQuestion();
+  }
+
+  /// Answers the question with what the player said, such as "B",
+  /// "option B" or the answer text. Returns false if it was not an answer.
+  bool _answerByVoice(String heard) {
+    if (_questions.isEmpty || _feedback != null) return false;
+    final index = parseVoiceAnswer(heard, _question.answers);
+    if (index == null) return false;
+    final answer = _question.answers[index];
+    if (_hiddenAnswers.contains(answer)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Option ${answerLetter(index)} was removed by 50/50.'),
+        ),
+      );
+      return true;
+    }
+    _finishQuestion(answer);
+    return true;
+  }
+
+  void _voiceCommand(String action) {
+    if (_questions.isEmpty) return;
+    final answered = _feedback != null;
+    switch (action) {
+      case 'fiftyFifty' when !answered && !_usedFiftyFifty.contains(_player):
+        _useFiftyFifty();
+      case 'skip' when !answered && !_usedSkip.contains(_player):
+        _skipQuestion();
+      case 'next' when answered:
+        _nextQuestion();
+      case 'repeat':
+        _readQuestion();
+      default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('That can’t be done right now.')),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final error = _error;
     return Scaffold(
-      appBar: AppBar(title: const Text('Question')),
+      appBar: AppBar(
+        title: const Text('Question'),
+        actions: [
+          ReadAloudButton(onEnabled: _readQuestion),
+          VoiceCommandButton(
+            tooltip: 'Answer by voice',
+            onHeard: _answerByVoice,
+            commands: const {
+              'fiftyFifty': ['fifty fifty', '50 50', 'half'],
+              'skip': ['skip'],
+              'next': ['next', 'next question', 'continue', 'finish'],
+              'repeat': ['repeat', 'read', 'again'],
+            },
+            onCommand: _voiceCommand,
+          ),
+        ],
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -298,6 +380,8 @@ class _QuestionScreenState extends State<QuestionScreen> {
           Text('Question ${_index + 1} of ${_questions.length}'),
           if (_players.length > 1) Text('${_players[_player]}’s turn'),
           Text('Score ${_scores[_player]}'),
+          if (_streaks.current(_player) > 1)
+            Text('Streak ${_streaks.current(_player)}'),
           Text('${_secondsLeft}s left'),
         ],
       ),

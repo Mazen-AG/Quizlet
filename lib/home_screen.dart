@@ -15,6 +15,7 @@ import 'profile_view_model.dart';
 import 'question_packs_screen.dart';
 import 'quiz_notifications.dart';
 import 'score_sync_controller.dart';
+import 'voice_command_button.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -146,6 +147,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _voiceCommand(BuildContext context, String action) {
+    switch (action) {
+      case 'daily':
+        _openDaily(context);
+      case 'solo':
+        _openGameSetup(context);
+      case 'passAndPlay':
+        _openGameSetup(context, passAndPlay: true);
+      case 'challenge':
+        _openChallenges(context);
+      case 'packs':
+        _openQuestionPacks(context);
+      case 'profile':
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const profilePage()),
+        );
+    }
+  }
+
   Future<void> _signOut(BuildContext context) async {
     try {
       await FirebaseAuth.instance.signOut();
@@ -174,6 +194,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
         actions: [
+          VoiceCommandButton(
+            commands: const {
+              'daily': ['daily', 'daily challenge', 'today'],
+              'solo': ['solo', 'play', 'new game', 'start'],
+              'passAndPlay': ['pass and play', 'pass-and-play', 'friends here'],
+              'challenge': ['challenge', 'challenge a friend', 'friend'],
+              'packs': ['packs', 'question packs', 'custom pack'],
+              'profile': ['profile', 'leaderboard', 'rankings', 'settings'],
+            },
+            onCommand: (action) => _voiceCommand(context, action),
+          ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),

@@ -4,6 +4,7 @@ import 'game_settings.dart';
 import 'question_screen.dart';
 import 'trivia_api.dart';
 import 'trivia_repository.dart';
+import 'voice_command_button.dart';
 
 export 'game_settings.dart';
 
@@ -13,9 +14,13 @@ class GameSetupScreen extends StatefulWidget {
     this.onStart,
     this.initialPassAndPlay = false,
     this.challengeSetup = false,
+    this.trivia,
   });
 
   final ValueChanged<GameSettings>? onStart;
+
+  /// Loads the categories. It can be replaced in tests.
+  final TriviaRepository? trivia;
   final bool initialPassAndPlay;
   final bool challengeSetup;
 
@@ -25,7 +30,7 @@ class GameSetupScreen extends StatefulWidget {
 
 class _GameSetupScreenState extends State<GameSetupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _trivia = TriviaRepository();
+  late final _trivia = widget.trivia ?? TriviaRepository();
 
   // The controllers stay here so switching layouts keeps the player names.
   final _names = List.generate(4, (_) => TextEditingController());
@@ -119,6 +124,30 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       appBar: AppBar(
         title: Text(widget.challengeSetup ? 'Challenge setup' : 'Game Setup'),
         actions: [
+          VoiceCommandButton(
+            commands: {
+              'start': [
+                'start',
+                'go',
+                'play',
+                widget.challengeSetup ? 'send' : 'start quiz',
+              ],
+              if (!widget.challengeSetup) ...{
+                'passAndPlay': ['pass and play', 'pass-and-play'],
+                'solo': ['solo', 'alone', 'single player'],
+              },
+            },
+            onCommand: (action) {
+              switch (action) {
+                case 'start':
+                  _startQuiz();
+                case 'passAndPlay':
+                  setState(() => _passAndPlay = true);
+                case 'solo':
+                  setState(() => _passAndPlay = false);
+              }
+            },
+          ),
           IconButton(
             tooltip: 'Profile',
             icon: const Icon(Icons.account_circle),

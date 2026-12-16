@@ -8,6 +8,9 @@ import 'match_history_store.dart';
 import 'match_result.dart';
 import 'player_store.dart';
 import 'score_sync_controller.dart';
+import 'voice_command_button.dart';
+import 'voice_commands.dart';
+import 'voice_service.dart';
 
 class ResultsScreen extends StatefulWidget {
   const ResultsScreen({
@@ -102,7 +105,26 @@ class _ResultsScreenState extends State<ResultsScreen> {
     final review = _AnswerReview(result: widget.result);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Results & Review')),
+      appBar: AppBar(
+        title: const Text('Results & Review'),
+        actions: [
+          VoiceCommandButton(
+            commands: const {
+              'read': ['read', 'score', 'result', 'read score'],
+              'back': ['back', 'home', 'done', 'close'],
+            },
+            onCommand: (action) {
+              if (action == 'read') {
+                unawaited(
+                  VoiceService.instance.speak(resultScript(widget.result)),
+                );
+              } else {
+                Navigator.of(context).maybePop();
+              }
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),

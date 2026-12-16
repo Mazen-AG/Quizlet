@@ -7,7 +7,10 @@ import 'leaderboard_week.dart';
 import 'score_sync_controller.dart';
 
 class LeaderboardViewModel extends ChangeNotifier {
-  LeaderboardViewModel(this._sync) : uid = _sync.ownerUid {
+  /// [repository] can be replaced in tests.
+  LeaderboardViewModel(this._sync, {LeaderboardRepository? repository})
+    : uid = _sync.ownerUid,
+      _repository = repository ?? LeaderboardRepository() {
     if (uid == null) return;
     _hadPendingScores = _sync.pendingCount > 0;
     _sync.addListener(_checkUploads);
@@ -16,7 +19,7 @@ class LeaderboardViewModel extends ChangeNotifier {
 
   final ScoreSyncController _sync;
   final String? uid;
-  final _repository = LeaderboardRepository();
+  final LeaderboardRepository _repository;
   bool _hadPendingScores = false;
   int _request = 0;
   Timer? _weeklyReset;

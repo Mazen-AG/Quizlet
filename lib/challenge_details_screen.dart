@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'challenge_store.dart';
+import 'game_engine.dart';
 import 'pending_score_store.dart';
 import 'question_screen.dart';
 
@@ -136,13 +137,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             Text('Your score: ${yours ?? 'Waiting'}'),
             Text('Friend’s score: ${theirs ?? 'Waiting'}'),
             if (yours != null && theirs != null)
-              Text(
-                yours == theirs
-                    ? 'Tie'
-                    : yours > theirs
-                    ? 'You won!'
-                    : 'Your friend won.',
-              )
+              Text(compareChallenge(yours, theirs).label)
             else if (pending.data == true)
               const Text('Your score is waiting to sync.')
             else if (yours != null)
