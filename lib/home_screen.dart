@@ -1,24 +1,23 @@
-import 'dart:async';
-
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'challenge_details_screen.dart';
 import 'challenges_screen.dart';
 import 'daily_challenge_screen.dart';
-import 'daily_progress.dart';
 import 'game_setup_screen.dart';
+import 'home_view_model.dart';
 import 'nickname_dialog.dart';
 import 'profilePage.dart';
 import 'profile_view_model.dart';
 import 'question_packs_screen.dart';
-import 'quiz_notifications.dart';
 import 'score_sync_controller.dart';
 import 'voice_command_button.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.viewModel});
+
+  /// Replaces the view-model in tests.
+  final HomeViewModel? viewModel;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -26,65 +25,35 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const _cardGap = 12.0;
-  final _notifications = QuizNotifications.instance;
-  final _dailyStore = DailyProgressStore();
-  late var _daily = _loadDailyProgress();
-  Timer? _notificationTimer;
-
-  Future<DailyProgress> _loadDailyProgress() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    return uid == null ? const DailyProgress(null, 0) : _dailyStore.load(uid);
-  }
+  late final _model = widget.viewModel ?? HomeViewModel();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _notifications.tapped.addListener(_openNotification);
+    _model.notifications.tapped.addListener(_openNotification);
     _openNotification();
-    _startNotificationChecks();
-  }
-
-  void _startNotificationChecks() {
-    _notificationTimer?.cancel();
-    if (!QuizNotifications.supported) return;
-    void check() =>
-        unawaited(_notifications.check(FirebaseAuth.instance.currentUser));
-    check();
-    _notificationTimer = Timer.periodic(
-      const Duration(minutes: 1),
-      (_) => check(),
-    );
+    _model.startNotificationChecks();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      setState(() {
-        _daily = _loadDailyProgress();
-      });
-      _startNotificationChecks();
-    } else {
-      _notificationTimer?.cancel();
-    }
+    _model.onLifecycleChanged(state);
   }
 
   void _openNotification() {
-    final payload = _notifications.tapped.value;
-    if (payload == null) return;
-    _notifications.tapped.value = null;
+    final target = _model.takeNotificationTarget();
+    if (target == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final parts = payload.split('|');
-      final user = FirebaseAuth.instance.currentUser;
-      if (parts.length != 2 || user == null || user.uid != parts.first) return;
-      if (parts.last == 'daily') {
+      final challengeId = target.challengeId;
+      if (target.daily) {
         _openDaily(context);
-      } else if (!user.isAnonymous) {
+      } else if (challengeId != null) {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) =>
-                ChallengeDetailsScreen(id: parts.last, uid: user.uid),
+                ChallengeDetailsScreen(id: challengeId, uid: _model.user!.uid),
           ),
         );
       }
@@ -93,27 +62,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _notificationTimer?.cancel();
-    _notifications.tapped.removeListener(_openNotification);
+    _model.notifications.tapped.removeListener(_openNotification);
     WidgetsBinding.instance.removeObserver(this);
+    // A view-model passed in by a test is disposed by the test.
+    if (widget.viewModel == null) _model.dispose();
     super.dispose();
   }
 
   Future<void> _openDaily(BuildContext context) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _model.user?.uid;
     if (uid == null) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => DailyChallengeScreen(uid: uid)),
     );
-    if (!mounted) return;
-    setState(() {
-      _daily = _loadDailyProgress();
-    });
+    if (mounted) _model.refreshDaily();
   }
 
   void _openChallenges(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null || user.isAnonymous) {
+    if (!_model.canChallenge) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Sign in with an account to challenge a friend.'),
@@ -122,7 +88,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ChallengesScreen(uid: user.uid)),
+      MaterialPageRoute<void>(
+        builder: (_) => ChallengesScreen(uid: _model.user!.uid),
+      ),
     );
   }
 
@@ -135,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _openQuestionPacks(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = _model.user;
     if (user == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -167,19 +135,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _signOut(BuildContext context) async {
-    try {
-      await FirebaseAuth.instance.signOut();
-      unawaited(
-        _notifications.clear().catchError((Object error) {
-          debugPrint('Could not clear notifications: $error');
-        }),
-      );
-    } on FirebaseAuthException {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not sign out. Try again.')),
-      );
-    }
+    final error = await _model.signOut();
+    if (error == null || !context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(error)));
   }
 
   @override
@@ -260,8 +220,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           foreground: colors.onPrimaryContainer,
                           onTap: () => _openDaily(context),
                         ),
-                        FutureBuilder(
-                          future: _daily,
+                        ListenableBuilder(
+                          listenable: _model,
+                          builder: (context, _) => FutureBuilder(
+                          future: _model.daily,
                           builder: (context, snapshot) {
                             final days = snapshot.data?.streak(DateTime.now());
                             return _highlightCard(
@@ -275,6 +237,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               foreground: colors.onSecondaryContainer,
                             );
                           },
+                          ),
                         ),
                       ]),
                       Text('Game modes', style: theme.textTheme.titleLarge),
