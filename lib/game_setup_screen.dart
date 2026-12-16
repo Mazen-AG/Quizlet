@@ -13,9 +13,13 @@ class GameSetupScreen extends StatefulWidget {
     this.onStart,
     this.initialPassAndPlay = false,
     this.challengeSetup = false,
+    this.trivia,
   });
 
   final ValueChanged<GameSettings>? onStart;
+
+  /// Loads the categories. It can be replaced in tests.
+  final TriviaRepository? trivia;
   final bool initialPassAndPlay;
   final bool challengeSetup;
 
@@ -25,7 +29,7 @@ class GameSetupScreen extends StatefulWidget {
 
 class _GameSetupScreenState extends State<GameSetupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _trivia = TriviaRepository();
+  late final _trivia = widget.trivia ?? TriviaRepository();
 
   // The controllers stay here so switching layouts keeps the player names.
   final _names = List.generate(4, (_) => TextEditingController());
