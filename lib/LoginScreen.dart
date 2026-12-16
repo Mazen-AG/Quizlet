@@ -147,7 +147,10 @@ Container(
 }
 
 class LoginForm extends StatefulWidget {
-  const LoginForm({super.key});
+  const LoginForm({super.key, this.auth});
+
+  /// Signs the player in. It can be replaced in tests.
+  final FirebaseAuth? auth;
 
   @override
   State<LoginForm> createState() => _LoginFormState();
@@ -165,6 +168,8 @@ class _LoginFormState extends State<LoginForm> {
   bool _obscure = true;
   String? _error;
   bool _resetRequested = false;
+
+  FirebaseAuth get _auth => widget.auth ?? FirebaseAuth.instance;
 
   String get _title => switch (_mode) {
     _AuthMode.signIn => 'Welcome Back',
@@ -203,7 +208,7 @@ class _LoginFormState extends State<LoginForm> {
 
   void _submit() {
     if (_loading || !_formKey.currentState!.validate()) return;
-    final auth = FirebaseAuth.instance;
+    final auth = _auth;
     final email = _email.text.trim();
     final password = _password.text;
     _runAuth(() async {
@@ -446,7 +451,7 @@ final inputFillColor = isDark
                 onPressed: _loading
                     ? null
                     : () => _runAuth(() async {
-                        await FirebaseAuth.instance.signInAnonymously();
+                        await _auth.signInAnonymously();
                       }),
                 child: const Text('Continue as guest'),
               ),
