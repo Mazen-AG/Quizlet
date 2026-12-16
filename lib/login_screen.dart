@@ -178,13 +178,9 @@ class _LoginFormState extends State<LoginForm> {
   Future<void> _submit() async {
     if (_model.loading || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    final wasReset = _model.mode == AuthMode.resetPassword;
+    // After a reset link is sent the view-model goes back to the sign-in
+    // form. The form is not reset here: that would hide the confirmation.
     await _model.submit(email: _email.text, password: _password.text);
-    if (!mounted || !wasReset || !_model.resetRequested) return;
-    // Back on the sign-in form, with the email still filled in.
-    final email = _email.text;
-    _formKey.currentState?.reset();
-    _email.text = email;
   }
 
   Future<void> _continueAsGuest() {

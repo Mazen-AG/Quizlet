@@ -37,7 +37,8 @@ void main() {
     when(() => profile.setPlayer(null)).thenAnswer((_) async {});
   });
 
-  tearDown(() => users.close());
+  // Not awaited: closing a stream nobody listened to never finishes.
+  tearDown(() => unawaited(users.close()));
 
   SessionViewModel model({Future<void> Function()? openDatabase}) =>
       SessionViewModel(
