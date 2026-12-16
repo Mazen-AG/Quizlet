@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
 
+import 'question_pack_editor_view_model.dart';
 import 'question_pack_store.dart';
 import 'trivia_question.dart';
 
 class QuestionPackEditor extends StatefulWidget {
-  const QuestionPackEditor({super.key, required this.ownerUid, this.pack});
+  const QuestionPackEditor({
+    super.key,
+    required this.ownerUid,
+    this.pack,
+    this.viewModel,
+  });
 
   final String ownerUid;
   final QuestionPack? pack;
+
+  /// Replaces the view-model in tests.
+  final QuestionPackEditorViewModel? viewModel;
 
   @override
   State<QuestionPackEditor> createState() => _QuestionPackEditorState();
@@ -15,15 +24,16 @@ class QuestionPackEditor extends StatefulWidget {
 
 class _QuestionPackEditorState extends State<QuestionPackEditor> {
   final _form = GlobalKey<FormState>();
-  final _store = QuestionPackStore();
-  late final _title = TextEditingController(text: widget.pack?.title);
-  late final _questions = [...?widget.pack?.questions];
-  bool _saving = false;
-  String? _error;
+  late final _model =
+      widget.viewModel ??
+      QuestionPackEditorViewModel(ownerUid: widget.ownerUid, pack: widget.pack);
+  late final _title = TextEditingController(text: _model.pack?.title);
 
   @override
   void dispose() {
     _title.dispose();
+    // A view-model passed in by a test is disposed by the test.
+    if (widget.viewModel == null) _model.dispose();
     super.dispose();
   }
 
@@ -32,47 +42,17 @@ class _QuestionPackEditorState extends State<QuestionPackEditor> {
     final question = await showDialog<TriviaQuestion>(
       context: context,
       builder: (_) => _PackQuestionDialog(
-        question: index == null ? null : _questions[index],
+        question: index == null ? null : _model.questions[index],
       ),
     );
     if (!mounted || question == null) return;
-    setState(() {
-      if (index == null) {
-        _questions.add(question);
-      } else {
-        _questions[index] = question;
-      }
-      _error = null;
-    });
+    _model.putQuestion(question, index: index);
   }
 
   Future<void> _save() async {
-    if (_saving || !_form.currentState!.validate()) return;
-    if (_questions.length < 5) {
-      setState(() => _error = 'Add at least 5 questions.');
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await _store.save(
-        ownerUid: widget.ownerUid,
-        title: _title.text,
-        questions: _questions,
-        packId: widget.pack?.id,
-      );
-      if (mounted) Navigator.of(context).pop(true);
-    } on ArgumentError catch (error) {
-      if (mounted) setState(() => _error = error.message.toString());
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Could not save the pack. Try again.');
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    if (_model.saving || !_form.currentState!.validate()) return;
+    final saved = await _model.save(_title.text);
+    if (saved && mounted) Navigator.of(context).pop(true);
   }
 
   @override
@@ -80,13 +60,26 @@ class _QuestionPackEditorState extends State<QuestionPackEditor> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.pack == null ? 'New pack' : 'Edit pack'),
+        title: Text(_model.isNew ? 'New pack' : 'Edit pack'),
       ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: Form(
+            child: ListenableBuilder(
+              listenable: _model,
+              builder: (context, _) => _buildForm(theme),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildForm(ThemeData theme) {
+    final saving = _model.saving;
+    final questions = _model.questions;
+    return Form(
               key: _form,
               child: ListView(
                 padding: const EdgeInsets.all(16),
@@ -95,47 +88,42 @@ class _QuestionPackEditorState extends State<QuestionPackEditor> {
                 children: [
                   TextFormField(
                     controller: _title,
-                    readOnly: _saving,
+                    readOnly: saving,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(labelText: 'Pack title'),
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter a pack title.'
-                        : null,
+                    validator: QuestionPackEditorViewModel.validateTitle,
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Questions (${_questions.length}/50)',
+                    _model.countLabel,
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  for (var i = 0; i < _questions.length; i++)
+                  for (var i = 0; i < questions.length; i++)
                     Card(
                       child: ListTile(
-                        title: Text(_questions[i].text),
+                        title: Text(questions[i].text),
                         subtitle: Text(
-                          'Correct: ${_questions[i].correctAnswer}',
+                          'Correct: ${questions[i].correctAnswer}',
                         ),
-                        onTap: _saving ? null : () => _editQuestion(i),
+                        onTap: saving ? null : () => _editQuestion(i),
                         trailing: IconButton(
                           tooltip: 'Remove question ${i + 1}',
                           icon: const Icon(Icons.delete_outline),
-                          onPressed: _saving
+                          onPressed: saving
                               ? null
-                              : () => setState(() {
-                                  _questions.removeAt(i);
-                                  _error = null;
-                                }),
+                              : () => _model.removeQuestion(i),
                         ),
                       ),
                     ),
                   OutlinedButton.icon(
-                    onPressed: _saving || _questions.length >= 50
-                        ? null
-                        : () => _editQuestion(),
+                    onPressed: _model.canAddMore
+                        ? () => _editQuestion()
+                        : null,
                     icon: const Icon(Icons.add),
                     label: const Text('Add question'),
                   ),
-                  if (_error case final String message)
+                  if (_model.error case final String message)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(
@@ -147,16 +135,12 @@ class _QuestionPackEditorState extends State<QuestionPackEditor> {
                     ),
                   const SizedBox(height: 8),
                   FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: Text(_saving ? 'Saving…' : 'Save pack'),
+                    onPressed: saving ? null : _save,
+                    child: Text(saving ? 'Saving…' : 'Save pack'),
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-    );
+            );
   }
 }
 

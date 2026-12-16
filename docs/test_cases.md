@@ -2,7 +2,7 @@
 
 Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Linux/macOS) or `scripts\run_all_tests.cmd` (Windows); see `scripts/README.md`.
 
-332 test cases are listed (some run once per input, so `flutter test` reports more). Fill in the Result column from the auto-test logs for the scoreboard in the project document.
+377 test cases are listed (some run once per input, so `flutter test` reports more). Fill in the Result column from the auto-test logs for the scoreboard in the project document.
 
 ## Unit: `test/unit/api/trivia_api_test.dart`
 
@@ -245,278 +245,348 @@ Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Lin
 | 155 | send | explains when the friend code is unknown | |
 | 156 | send | shows the API message when questions cannot load | |
 
+## Unit: `test/unit/view_models/daily_challenge_view_model_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 157 | categoryFor | is the same all day | |
+| 158 | categoryFor | changes from one day to the next | |
+| 159 | categoryFor | is one of the basic categories | |
+| 160 | - | the round has 10 questions in today’s category | |
+| 161 | - | knows whether today was played | |
+| 162 | - | refresh loads the progress again and updates the screen | |
+
 ## Unit: `test/unit/view_models/game_setup_view_model_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 157 | loadCategories | shows the categories from the API | |
-| 158 | loadCategories | marks categories that came from the offline cache | |
-| 159 | loadCategories | keeps the basic categories when loading fails | |
-| 160 | loadCategories | resets a chosen category that no longer exists | |
-| 161 | validateName | requires a name | |
-| 162 | validateName | rejects the same name twice, ignoring case and spaces | |
-| 163 | validateName | ignores the hidden fields of players not playing | |
-| 164 | buildSettings | a solo round has no player names | |
-| 165 | buildSettings | pass-and-play keeps the trimmed names of the chosen players | |
-| 166 | buildSettings | uses the chosen category id and name | |
-| 167 | - | offers 5 to 50 questions and 2 to 4 players | |
-| 168 | - | notifies the screen when a choice changes | |
-| 169 | - | starts in pass-and-play when asked | |
+| 163 | loadCategories | shows the categories from the API | |
+| 164 | loadCategories | marks categories that came from the offline cache | |
+| 165 | loadCategories | keeps the basic categories when loading fails | |
+| 166 | loadCategories | resets a chosen category that no longer exists | |
+| 167 | validateName | requires a name | |
+| 168 | validateName | rejects the same name twice, ignoring case and spaces | |
+| 169 | validateName | ignores the hidden fields of players not playing | |
+| 170 | buildSettings | a solo round has no player names | |
+| 171 | buildSettings | pass-and-play keeps the trimmed names of the chosen players | |
+| 172 | buildSettings | uses the chosen category id and name | |
+| 173 | - | offers 5 to 50 questions and 2 to 4 players | |
+| 174 | - | notifies the screen when a choice changes | |
+| 175 | - | starts in pass-and-play when asked | |
 
 ## Unit: `test/unit/view_models/home_view_model_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 170 | daily streak | loads the signed-in player’s streak | |
-| 171 | daily streak | is empty when nobody is signed in | |
-| 172 | daily streak | reloads when the app comes back | |
-| 173 | canChallenge | is false without a player | |
-| 174 | canChallenge | is false for a guest | |
-| 175 | canChallenge | is true for a signed-in account | |
-| 176 | parseNotificationPayload | opens the daily challenge | |
-| 177 | parseNotificationPayload | opens a friend challenge | |
-| 178 | parseNotificationPayload | ignores a notification for another player | |
-| 179 | parseNotificationPayload | ignores a friend challenge for a guest | |
-| 180 | parseNotificationPayload | ignores a malformed payload or no player | |
-| 181 | - | takeNotificationTarget reads and clears the tapped one | |
-| 182 | signOut | signs out and clears the notifications | |
-| 183 | signOut | reports a failed sign-out | |
-| 184 | notification checks | check right away when notifications are supported | |
-| 185 | notification checks | do nothing where notifications are not supported | |
+| 176 | daily streak | loads the signed-in player’s streak | |
+| 177 | daily streak | is empty when nobody is signed in | |
+| 178 | daily streak | reloads when the app comes back | |
+| 179 | canChallenge | is false without a player | |
+| 180 | canChallenge | is false for a guest | |
+| 181 | canChallenge | is true for a signed-in account | |
+| 182 | parseNotificationPayload | opens the daily challenge | |
+| 183 | parseNotificationPayload | opens a friend challenge | |
+| 184 | parseNotificationPayload | ignores a notification for another player | |
+| 185 | parseNotificationPayload | ignores a friend challenge for a guest | |
+| 186 | parseNotificationPayload | ignores a malformed payload or no player | |
+| 187 | - | takeNotificationTarget reads and clears the tapped one | |
+| 188 | signOut | signs out and clears the notifications | |
+| 189 | signOut | reports a failed sign-out | |
+| 190 | notification checks | check right away when notifications are supported | |
+| 191 | notification checks | do nothing where notifications are not supported | |
 
 ## Unit: `test/unit/view_models/leaderboard_view_model_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 186 | - | loads the global ranking when created | |
-| 187 | - | switches to the weekly ranking | |
-| 188 | - | reports a failed load | |
-| 189 | - | notifies listeners while loading and when done | |
-| 190 | - | reloads after queued scores finish uploading | |
-| 191 | - | does nothing for a guest without an account | |
-| 192 | - | stops listening to uploads when disposed | |
+| 192 | - | loads the global ranking when created | |
+| 193 | - | switches to the weekly ranking | |
+| 194 | - | reports a failed load | |
+| 195 | - | notifies listeners while loading and when done | |
+| 196 | - | reloads after queued scores finish uploading | |
+| 197 | - | does nothing for a guest without an account | |
+| 198 | - | stops listening to uploads when disposed | |
+
+## Unit: `test/unit/view_models/login_view_model_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 199 | - | starts on the sign-in form | |
+| 200 | - | switching forms clears the last message | |
+| 201 | validatePassword | requires a password | |
+| 202 | validatePassword | accepts any password to sign in | |
+| 203 | validatePassword | needs 8 characters to register | |
+| 204 | - | signs in with the trimmed email | |
+| 205 | - | is loading while the request runs | |
+| 206 | - | registers a new account | |
+| 207 | reset password | sends the link and returns to sign in | |
+| 208 | reset password | does not reveal that no account uses the email | |
+| 209 | reset password | shows other errors | |
+| 210 | - | continues as a guest | |
+| 211 | - | clearFeedback hides the message once the player types | |
+| 212 | messageFor | wrong credentials share one message | |
+| 213 | messageFor | explains common problems | |
+| 214 | messageFor | has a general message for unknown codes | |
+
+## Unit: `test/unit/view_models/match_history_view_model_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 215 | - | loads the player’s saved matches | |
+| 216 | - | refresh loads the list again | |
+| 217 | labels | a sample round is named as such | |
+| 218 | labels | shows solo or the number of players | |
+| 219 | open | loads the full match and marks it while opening | |
+| 220 | open | ignores a second tap while a match is opening | |
+| 221 | open | can open another match after a failure | |
 
 ## Unit: `test/unit/view_models/profile_view_model_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 193 | setPlayer | opens a guest without listening to the cloud profile | |
-| 194 | setPlayer | loads the saved nickname of a registered player | |
-| 195 | setPlayer | follows nickname changes from the cloud | |
-| 196 | setPlayer | keeps the account if the saved profile cannot load | |
-| 197 | setPlayer | clears the player on sign-out | |
-| 198 | saveNickname | asks a guest to sign in | |
-| 199 | saveNickname | rejects an invalid nickname before contacting the cloud | |
-| 200 | saveNickname | reports a nickname that is already taken | |
-| 201 | saveNickname | saves a free nickname | |
-| 202 | saveNickname | reports a failed save | |
+| 222 | setPlayer | opens a guest without listening to the cloud profile | |
+| 223 | setPlayer | loads the saved nickname of a registered player | |
+| 224 | setPlayer | follows nickname changes from the cloud | |
+| 225 | setPlayer | keeps the account if the saved profile cannot load | |
+| 226 | setPlayer | clears the player on sign-out | |
+| 227 | saveNickname | asks a guest to sign in | |
+| 228 | saveNickname | rejects an invalid nickname before contacting the cloud | |
+| 229 | saveNickname | reports a nickname that is already taken | |
+| 230 | saveNickname | saves a free nickname | |
+| 231 | saveNickname | reports a failed save | |
+
+## Unit: `test/unit/view_models/question_pack_editor_view_model_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 232 | - | a new pack starts empty | |
+| 233 | - | editing a pack starts with a copy of its questions | |
+| 234 | - | adds, replaces and removes questions | |
+| 235 | - | stops at 50 questions | |
+| 236 | - | validateTitle requires a title | |
+| 237 | save | needs at least 5 questions | |
+| 238 | save | saves a new pack | |
+| 239 | save | updates an existing pack | |
+| 240 | save | shows the store’s validation message | |
+| 241 | save | shows a general message when saving fails | |
 
 ## Unit: `test/unit/view_models/question_packs_view_model_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 203 | - | lists the player’s packs | |
-| 204 | - | refresh loads the list again and notifies the screen | |
-| 205 | loadPack | returns the saved pack | |
-| 206 | loadPack | explains a pack that no longer exists | |
-| 207 | run | is busy while the action runs | |
-| 208 | run | returns the message of a validation error | |
-| 209 | run | returns the message of an ArgumentError | |
-| 210 | run | returns the general message for other errors | |
-| 211 | run | does not start a second action while one runs | |
-| 212 | sharing | publishes the pack and returns its code | |
-| 213 | sharing | guests cannot share or import | |
-| 214 | sharing | importing saves a copy and refreshes the list | |
+| 242 | - | lists the player’s packs | |
+| 243 | - | refresh loads the list again and notifies the screen | |
+| 244 | loadPack | returns the saved pack | |
+| 245 | loadPack | explains a pack that no longer exists | |
+| 246 | run | is busy while the action runs | |
+| 247 | run | returns the message of a validation error | |
+| 248 | run | returns the message of an ArgumentError | |
+| 249 | run | returns the general message for other errors | |
+| 250 | run | does not start a second action while one runs | |
+| 251 | sharing | publishes the pack and returns its code | |
+| 252 | sharing | guests cannot share or import | |
+| 253 | sharing | importing saves a copy and refreshes the list | |
 
 ## Unit: `test/unit/view_models/question_view_model_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 215 | loading | starts at the first question with the full time | |
-| 216 | loading | loads an online round from the repository | |
-| 217 | loading | marks offline questions as shown so they do not repeat | |
-| 218 | loading | shows the API error message | |
-| 219 | loading | explains a challenge that cannot load | |
-| 220 | loading | plays the sample round after an error | |
-| 221 | answering | a correct answer scores base points plus the time left | |
-| 222 | answering | a wrong answer scores nothing | |
-| 223 | answering | a question can only be answered once | |
-| 224 | answering | correct answers in a row build a streak | |
-| 225 | answering | tells the screen when a question starts and ends | |
-| 226 | lifelines | 50/50 hides two wrong answers and can be used once | |
-| 227 | lifelines | skip ends the question without points, once per round | |
-| 228 | pass-and-play | players take turns and keep their own scores | |
-| 229 | pass-and-play | each player has their own lifelines | |
-| 230 | finishing | next returns nothing until the last question | |
-| 231 | finishing | returns the result with every answer after the last one | |
-| 232 | finishing | a sample round is saved as mixed trivia | |
-| 233 | countdown | counts down every second | |
-| 234 | countdown | ends the question when the time runs out | |
-| 235 | countdown | stops counting once answered | |
-| 236 | - | answering before the questions load does nothing | |
+| 254 | loading | starts at the first question with the full time | |
+| 255 | loading | loads an online round from the repository | |
+| 256 | loading | marks offline questions as shown so they do not repeat | |
+| 257 | loading | shows the API error message | |
+| 258 | loading | explains a challenge that cannot load | |
+| 259 | loading | plays the sample round after an error | |
+| 260 | answering | a correct answer scores base points plus the time left | |
+| 261 | answering | a wrong answer scores nothing | |
+| 262 | answering | a question can only be answered once | |
+| 263 | answering | correct answers in a row build a streak | |
+| 264 | answering | tells the screen when a question starts and ends | |
+| 265 | lifelines | 50/50 hides two wrong answers and can be used once | |
+| 266 | lifelines | skip ends the question without points, once per round | |
+| 267 | pass-and-play | players take turns and keep their own scores | |
+| 268 | pass-and-play | each player has their own lifelines | |
+| 269 | finishing | next returns nothing until the last question | |
+| 270 | finishing | returns the result with every answer after the last one | |
+| 271 | finishing | a sample round is saved as mixed trivia | |
+| 272 | countdown | counts down every second | |
+| 273 | countdown | ends the question when the time runs out | |
+| 274 | countdown | stops counting once answered | |
+| 275 | - | answering before the questions load does nothing | |
 
 ## Unit: `test/unit/view_models/results_view_model_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 237 | - | works out the summary of the round | |
-| 238 | - | does not save a round without an owner | |
-| 239 | - | saves the match, starts the score sync and reports it | |
-| 240 | - | keeps the challenge id with a challenge round | |
-| 241 | - | a question pack round is not synced to the leaderboard | |
-| 242 | - | does not sync for a different signed-in player | |
-| 243 | - | records the daily challenge streak | |
-| 244 | - | a sample round does not count for the daily streak | |
-| 245 | - | a failed save can be retried | |
+| 276 | - | works out the summary of the round | |
+| 277 | - | does not save a round without an owner | |
+| 278 | - | saves the match, starts the score sync and reports it | |
+| 279 | - | keeps the challenge id with a challenge round | |
+| 280 | - | a question pack round is not synced to the leaderboard | |
+| 281 | - | does not sync for a different signed-in player | |
+| 282 | - | records the daily challenge streak | |
+| 283 | - | a sample round does not count for the daily streak | |
+| 284 | - | a failed save can be retried | |
+
+## Unit: `test/unit/view_models/session_view_model_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 285 | - | sets up the profile and score sync for a signed-in player | |
+| 286 | - | a guest has a profile but no scores to sync | |
+| 287 | - | signing out clears the profile | |
+| 288 | - | reports saved data that cannot be opened | |
+| 289 | - | stops updating after it is closed | |
+| 290 | - | explains each start-up problem | |
 
 ## Unit: `test/unit/voice/voice_commands_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 246 | parseVoiceAnswer | <each spoken answer> selects the right option | |
-| 247 | parseVoiceAnswer | returns null for words that are not an answer | |
-| 248 | parseVoiceAnswer | prefers the exact answer text over a letter | |
-| 249 | parseVoiceAnswer | prefers the longest answer that was said | |
-| 250 | parseVoiceAnswer | ignores letters beyond the number of options | |
-| 251 | questionScript (read aloud) | reads the question and all four options with letters | |
-| 252 | questionScript (read aloud) | skips options removed by 50/50 | |
-| 253 | matchVoiceCommand | finds a command inside a sentence | |
-| 254 | matchVoiceCommand | checks longer phrases first | |
-| 255 | matchVoiceCommand | matches whole words only | |
-| 256 | matchVoiceCommand | ignores case and punctuation | |
-| 257 | matchVoiceCommand | returns null when nothing matches | |
-| 258 | - | resultScript reads the final score and accuracy | |
+| 291 | parseVoiceAnswer | <each spoken answer> selects the right option | |
+| 292 | parseVoiceAnswer | returns null for words that are not an answer | |
+| 293 | parseVoiceAnswer | prefers the exact answer text over a letter | |
+| 294 | parseVoiceAnswer | prefers the longest answer that was said | |
+| 295 | parseVoiceAnswer | ignores letters beyond the number of options | |
+| 296 | questionScript (read aloud) | reads the question and all four options with letters | |
+| 297 | questionScript (read aloud) | skips options removed by 50/50 | |
+| 298 | matchVoiceCommand | finds a command inside a sentence | |
+| 299 | matchVoiceCommand | checks longer phrases first | |
+| 300 | matchVoiceCommand | matches whole words only | |
+| 301 | matchVoiceCommand | ignores case and punctuation | |
+| 302 | matchVoiceCommand | returns null when nothing matches | |
+| 303 | - | resultScript reads the final score and accuracy | |
 
 ## Widget: `test/widget/accuracy_chart_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 259 | AccuracyStats | adds up the overall accuracy | |
-| 260 | AccuracyStats | an empty history has no accuracy | |
-| 261 | AccuracyStats | a point gives its ratio and percent | |
-| 262 | Accuracy charts on the profile | loads the player's statistics | |
-| 263 | Accuracy charts on the profile | shows overall accuracy and a bar per category | |
-| 264 | Accuracy charts on the profile | describes the charts for screen readers | |
-| 265 | Accuracy charts on the profile | puts the two charts side by side on a tablet | |
-| 266 | Accuracy charts on the profile | invites a new player to play first | |
-| 267 | Accuracy charts on the profile | offers a retry when loading fails | |
+| 304 | AccuracyStats | adds up the overall accuracy | |
+| 305 | AccuracyStats | an empty history has no accuracy | |
+| 306 | AccuracyStats | a point gives its ratio and percent | |
+| 307 | Accuracy charts on the profile | loads the player's statistics | |
+| 308 | Accuracy charts on the profile | shows overall accuracy and a bar per category | |
+| 309 | Accuracy charts on the profile | describes the charts for screen readers | |
+| 310 | Accuracy charts on the profile | puts the two charts side by side on a tablet | |
+| 311 | Accuracy charts on the profile | invites a new player to play first | |
+| 312 | Accuracy charts on the profile | offers a retry when loading fails | |
 
 ## Widget: `test/widget/challenges_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 268 | - | says when no challenges were received | |
-| 269 | - | lists received challenges and switches to sent ones | |
-| 270 | - | checks the friend code before continuing | |
+| 313 | - | says when no challenges were received | |
+| 314 | - | lists received challenges and switches to sent ones | |
+| 315 | - | checks the friend code before continuing | |
 
 ## Widget: `test/widget/game_setup_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 271 | - | loads categories from the API repository | |
-| 272 | - | offers a retry when categories cannot load | |
-| 273 | - | starts a solo round with the default 10 questions | |
-| 274 | - | offers 5 to 50 questions | |
-| 275 | Pass-and-play names | shows two name fields by default | |
-| 276 | Pass-and-play names | requires every name | |
-| 277 | Pass-and-play names | rejects the same name twice, ignoring case and spaces | |
-| 278 | Pass-and-play names | starts with unique, trimmed names | |
-| 279 | Pass-and-play names | keeps typed names when the screen rotates | |
+| 316 | - | loads categories from the API repository | |
+| 317 | - | offers a retry when categories cannot load | |
+| 318 | - | starts a solo round with the default 10 questions | |
+| 319 | - | offers 5 to 50 questions | |
+| 320 | Pass-and-play names | shows two name fields by default | |
+| 321 | Pass-and-play names | requires every name | |
+| 322 | Pass-and-play names | rejects the same name twice, ignoring case and spaces | |
+| 323 | Pass-and-play names | starts with unique, trimmed names | |
+| 324 | Pass-and-play names | keeps typed names when the screen rotates | |
 
 ## Widget: `test/widget/home_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 280 | - | shows the daily challenge, streak and game modes | |
-| 281 | - | asks a new account to choose a nickname | |
-| 282 | - | does not ask a guest for a nickname | |
-| 283 | - | a guest is asked to sign in before challenging a friend | |
-| 284 | - | explains a failed sign-out | |
-| 285 | - | puts the mode cards in two columns on a tablet | |
+| 325 | - | shows the daily challenge, streak and game modes | |
+| 326 | - | asks a new account to choose a nickname | |
+| 327 | - | does not ask a guest for a nickname | |
+| 328 | - | a guest is asked to sign in before challenging a friend | |
+| 329 | - | explains a failed sign-out | |
+| 330 | - | puts the mode cards in two columns on a tablet | |
 
 ## Widget: `test/widget/leaderboard_card_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 286 | - | shows the global ranking with your row marked | |
-| 287 | - | switches to the weekly ranking | |
-| 288 | - | explains a failed load | |
-| 289 | - | shows an empty weekly board | |
-| 290 | - | asks a guest to sign in | |
+| 331 | - | shows the global ranking with your row marked | |
+| 332 | - | switches to the weekly ranking | |
+| 333 | - | explains a failed load | |
+| 334 | - | shows an empty weekly board | |
+| 335 | - | asks a guest to sign in | |
 
 ## Widget: `test/widget/login_form_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 291 | - | shows the sign-in form | |
-| 292 | - | requires an email and a password | |
-| 293 | - | rejects an invalid email | |
-| 294 | - | signs in with the trimmed email | |
-| 295 | - | shows a clear message for wrong credentials | |
-| 296 | registration | asks to confirm a password of at least 8 characters | |
-| 297 | registration | creates the account when the form is valid | |
-| 298 | - | sends a reset link and returns to sign in | |
-| 299 | - | continues as a guest | |
+| 336 | - | shows the sign-in form | |
+| 337 | - | requires an email and a password | |
+| 338 | - | rejects an invalid email | |
+| 339 | - | signs in with the trimmed email | |
+| 340 | - | shows a clear message for wrong credentials | |
+| 341 | registration | asks to confirm a password of at least 8 characters | |
+| 342 | registration | creates the account when the form is valid | |
+| 343 | - | sends a reset link and returns to sign in | |
+| 344 | - | continues as a guest | |
 
 ## Widget: `test/widget/question_packs_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 300 | - | says when there are no packs yet | |
-| 301 | - | lists each pack with play, edit and share | |
-| 302 | - | offers a retry when the packs cannot load | |
-| 303 | - | shows the share code of a published pack | |
-| 304 | - | a guest is asked to sign in to share | |
-| 305 | - | checks the pack code before importing | |
+| 345 | - | says when there are no packs yet | |
+| 346 | - | lists each pack with play, edit and share | |
+| 347 | - | offers a retry when the packs cannot load | |
+| 348 | - | shows the share code of a published pack | |
+| 349 | - | a guest is asked to sign in to share | |
+| 350 | - | checks the pack code before importing | |
 
 ## Widget: `test/widget/question_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 306 | Question screen | shows the question, four options, timer, score and lifelines | |
-| 307 | Question screen | a correct answer scores base points plus time left | |
-| 308 | Question screen | a wrong answer scores nothing and shows the right one | |
-| 309 | Question screen | the countdown runs and ends the question at zero | |
-| 310 | Question screen | answers in a row build a streak bonus | |
-| 311 | Question screen | 50/50 removes two wrong answers and can be used once | |
-| 312 | Question screen | skip moves on without points | |
-| 313 | Question screen | pass-and-play gives each player a turn | |
-| 314 | Responsive answer layout | phone portrait: answers in one column | |
-| 315 | Responsive answer layout | tablet: answers in a 2×2 grid | |
-| 316 | Responsive answer layout | phone landscape: answers in a 2×2 grid | |
-| 317 | Responsive answer layout | rotating keeps the question, lifelines and timer | |
+| 351 | Question screen | shows the question, four options, timer, score and lifelines | |
+| 352 | Question screen | a correct answer scores base points plus time left | |
+| 353 | Question screen | a wrong answer scores nothing and shows the right one | |
+| 354 | Question screen | the countdown runs and ends the question at zero | |
+| 355 | Question screen | answers in a row build a streak bonus | |
+| 356 | Question screen | 50/50 removes two wrong answers and can be used once | |
+| 357 | Question screen | skip moves on without points | |
+| 358 | Question screen | pass-and-play gives each player a turn | |
+| 359 | Responsive answer layout | phone portrait: answers in one column | |
+| 360 | Responsive answer layout | tablet: answers in a 2×2 grid | |
+| 361 | Responsive answer layout | phone landscape: answers in a 2×2 grid | |
+| 362 | Responsive answer layout | rotating keeps the question, lifelines and timer | |
 
 ## Widget: `test/widget/results_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 318 | - | shows the final score, accuracy and time taken | |
-| 319 | - | reviews each answer with the correct one | |
-| 320 | - | lists every player for pass-and-play | |
-| 321 | - | puts the score beside the review on a tablet | |
+| 363 | - | shows the final score, accuracy and time taken | |
+| 364 | - | reviews each answer with the correct one | |
+| 365 | - | lists every player for pass-and-play | |
+| 366 | - | puts the score beside the review on a tablet | |
 
 ## Widget: `test/widget/voice_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 322 | - | answers by saying the letter | |
-| 323 | - | answers by saying the answer text | |
-| 324 | - | voice commands use lifelines and move on | |
-| 325 | - | reads the question and options aloud | |
-| 326 | - | explains when nothing was heard | |
-| 327 | - | explains when the microphone is unavailable | |
-| 328 | - | the speaker button switches reading on and off | |
-| 329 | - | the question screen shows the voice button | |
+| 367 | - | answers by saying the letter | |
+| 368 | - | answers by saying the answer text | |
+| 369 | - | voice commands use lifelines and move on | |
+| 370 | - | reads the question and options aloud | |
+| 371 | - | explains when nothing was heard | |
+| 372 | - | explains when the microphone is unavailable | |
+| 373 | - | the speaker button switches reading on and off | |
+| 374 | - | the question screen shows the voice button | |
 
 ## Integration: `integration_test/question_pack_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 330 | - | question pack: create a pack, play it, then the round is saved in history but not queued for the leaderboard | |
+| 375 | - | question pack: create a pack, play it, then the round is saved in history but not queued for the leaderboard | |
 
 ## Integration: `integration_test/solo_game_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 331 | - | solo game: answer all questions, then the result is saved in history and queued for the leaderboard | |
-| 332 | - | pass-and-play game: saved in history but not queued for the leaderboard | |
+| 376 | - | solo game: answer all questions, then the result is saved in history and queued for the leaderboard | |
+| 377 | - | pass-and-play game: saved in history but not queued for the leaderboard | |
