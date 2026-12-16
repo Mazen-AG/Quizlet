@@ -6,7 +6,11 @@ import 'player_repository.dart';
 import 'player_store.dart';
 
 class ProfileViewModel extends ChangeNotifier {
-  late final _repository = PlayerRepository();
+  /// [repository] can be replaced in tests.
+  ProfileViewModel({PlayerRepository? repository}) : _injected = repository;
+
+  final PlayerRepository? _injected;
+  late final _repository = _injected ?? PlayerRepository();
   StreamSubscription<LocalPlayer>? _updates;
   LocalPlayer? _player;
 

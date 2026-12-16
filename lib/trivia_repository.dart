@@ -6,8 +6,13 @@ import 'trivia_cache.dart';
 import 'trivia_question.dart';
 
 class TriviaRepository {
-  final _api = TriviaApi.shared;
-  final _cache = TriviaCache();
+  /// [api] and [cache] can be replaced in tests.
+  TriviaRepository({TriviaApi? api, TriviaCache? cache})
+    : _api = api ?? TriviaApi.shared,
+      _cache = cache ?? TriviaCache();
+
+  final TriviaApi _api;
+  final TriviaCache _cache;
 
   Future<({Map<int, String> categories, bool offline})> loadCategories() async {
     try {
