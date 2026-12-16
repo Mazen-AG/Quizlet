@@ -1,18 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'home_screen.dart';
 import 'login_screen.dart';
-import 'player_store.dart';
 import 'profile_view_model.dart';
-import 'quiz_database.dart';
 import 'score_sync_controller.dart';
-
-class _LocalDataUnavailable implements Exception {
-  const _LocalDataUnavailable();
-}
+import 'session_view_model.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -22,32 +16,24 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  late Stream<User?> _session = _watchSession();
+  late final SessionViewModel _model;
+  late Stream<User?> _session;
 
-  Stream<User?> _watchSession() async* {
-    try {
-      await QuizDatabase.open();
-    } catch (_) {
-      throw const _LocalDataUnavailable();
-    }
-    await Firebase.initializeApp();
-    await for (final user in FirebaseAuth.instance.userChanges()) {
-      if (!mounted) return;
-      await context.read<ProfileViewModel>().setPlayer(
-        user == null
-            ? null
-            : LocalPlayer(
-                uid: user.uid,
-                isGuest: user.isAnonymous,
-                email: user.email,
-              ),
-      );
-      if (!mounted) return;
-      context.read<ScoreSyncController>().setOwner(
-        user == null || user.isAnonymous ? null : user.uid,
-      );
-      yield user;
-    }
+  @override
+  void initState() {
+    super.initState();
+    // Read the providers here: reading them during build is not allowed.
+    _model = SessionViewModel(
+      profile: context.read<ProfileViewModel>(),
+      sync: context.read<ScoreSyncController>(),
+    );
+    _session = _model.watch();
+  }
+
+  @override
+  void dispose() {
+    _model.close();
+    super.dispose();
   }
 
   @override
@@ -62,13 +48,9 @@ class _AuthGateState extends State<AuthGate> {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 12,
                 children: [
-                  Text(
-                    snapshot.error is _LocalDataUnavailable
-                        ? 'Could not open saved data.'
-                        : 'Could not connect to Firebase.',
-                  ),
+                  Text(SessionViewModel.errorMessage(snapshot.error)),
                   TextButton(
-                    onPressed: () => setState(() => _session = _watchSession()),
+                    onPressed: () => setState(() => _session = _model.watch()),
                     child: const Text('Try again'),
                   ),
                 ],
