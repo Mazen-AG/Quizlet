@@ -140,7 +140,9 @@ class _QuestionPackEditorState extends State<QuestionPackEditor> {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(
                         message,
-                        style: TextStyle(color: theme.colorScheme.error),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
                       ),
                     ),
                   const SizedBox(height: 8),
