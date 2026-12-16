@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'profilePage.dart';
 import 'game_settings.dart';
+import 'game_setup_view_model.dart';
 import 'question_screen.dart';
-import 'trivia_api.dart';
 import 'trivia_repository.dart';
 import 'voice_command_button.dart';
 
@@ -30,46 +30,18 @@ class GameSetupScreen extends StatefulWidget {
 
 class _GameSetupScreenState extends State<GameSetupScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final _trivia = widget.trivia ?? TriviaRepository();
+  late final _model = GameSetupViewModel(
+    trivia: widget.trivia,
+    initialPassAndPlay: widget.initialPassAndPlay,
+  );
 
   // The controllers stay here so switching layouts keeps the player names.
   final _names = List.generate(4, (_) => TextEditingController());
 
-  static const _anyCategory = 0;
-  int _categoryId = _anyCategory;
-  Map<int, String> _categories = TriviaApi.basicCategories;
-  bool _loadingCategories = true;
-  bool _categoryLoadFailed = false;
-  bool _savedCategories = false;
-  String _difficulty = 'Any difficulty';
-  int _questionCount = 10;
-  int _playerCount = 2;
-  late bool _passAndPlay = widget.initialPassAndPlay;
-
   @override
   void initState() {
     super.initState();
-    _loadCategories();
-  }
-
-  Future<void> _loadCategories() async {
-    try {
-      final result = await _trivia.loadCategories();
-      if (!mounted) return;
-      setState(() {
-        _categories = result.categories;
-        _savedCategories = result.offline;
-        if (!_categories.containsKey(_categoryId)) _categoryId = _anyCategory;
-        _loadingCategories = false;
-        _categoryLoadFailed = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loadingCategories = false;
-        _categoryLoadFailed = true;
-      });
-    }
+    _model.loadCategories();
   }
 
   @override
@@ -77,34 +49,20 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     for (final controller in _names) {
       controller.dispose();
     }
+    _model.dispose();
     super.dispose();
   }
 
-  String? _validateName(String? text) {
-    final name = text?.trim().toLowerCase() ?? '';
-    if (name.isEmpty) return 'Enter a player name';
-
-    final matchingNames = _names
-        .take(_playerCount)
-        .where((controller) => controller.text.trim().toLowerCase() == name);
-    return matchingNames.length > 1 ? 'Use a different name' : null;
-  }
+  String? _validateName(String? text) =>
+      _model.validateName(text, [for (final name in _names) name.text]);
 
   void _startQuiz() {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
 
-    final settings = GameSettings(
-      category: _categories[_categoryId] ?? 'Any category',
-      categoryId: _categoryId == _anyCategory ? null : _categoryId,
-      difficulty: _difficulty,
-      questionCount: _questionCount,
-      playerNames: _passAndPlay
-          ? List.unmodifiable(
-              _names.take(_playerCount).map((name) => name.text.trim()),
-            )
-          : const [],
-    );
+    final settings = _model.buildSettings([
+      for (final name in _names) name.text,
+    ]);
 
     final onStart = widget.onStart;
     if (onStart != null) {
@@ -142,9 +100,9 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 case 'start':
                   _startQuiz();
                 case 'passAndPlay':
-                  setState(() => _passAndPlay = true);
+                  _model.selectPassAndPlay(true);
                 case 'solo':
-                  setState(() => _passAndPlay = false);
+                  _model.selectPassAndPlay(false);
               }
             },
           ),
@@ -160,7 +118,9 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
         ],
       ),
       body: SafeArea(
-        child: LayoutBuilder(
+        child: ListenableBuilder(
+          listenable: _model,
+          builder: (context, _) => LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 600;
             final quizOptions = _buildQuizOptions(theme);
@@ -221,6 +181,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
               ),
             );
           },
+          ),
         ),
       ),
     );
@@ -243,41 +204,41 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
             ),
             _dropdown(
               'Category',
-              _categoryId,
-              [_anyCategory, ..._categories.keys],
-              (value) => _categoryId = value,
-              optionLabel: (id) => _categories[id] ?? 'Any category',
+              _model.categoryId,
+              _model.categoryChoices,
+              _model.selectCategory,
+              optionLabel: _model.categoryName,
             ),
-            if (_loadingCategories)
+            if (_model.loadingCategories)
               const Text('Loading categories…')
-            else if (_categoryLoadFailed || _savedCategories)
+            else if (_model.categoryLoadFailed || _model.savedCategories)
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 8,
                 children: [
                   Text(
-                    _savedCategories
+                    _model.savedCategories
                         ? 'Showing saved categories.'
                         : 'Showing basic categories.',
                   ),
                   TextButton(
-                    onPressed: () {
-                      setState(() => _loadingCategories = true);
-                      _loadCategories();
-                    },
+                    onPressed: _model.loadCategories,
                     child: const Text('Retry categories'),
                   ),
                 ],
               ),
-            _dropdown('Difficulty', _difficulty, [
-              'Any difficulty',
-              'Easy',
-              'Medium',
-              'Hard',
-            ], (value) => _difficulty = value),
-            _dropdown('Question count', _questionCount, [
-              for (var count = 5; count <= 50; count += 5) count,
-            ], (value) => _questionCount = value),
+            _dropdown(
+              'Difficulty',
+              _model.difficulty,
+              GameSetupViewModel.difficulties,
+              _model.selectDifficulty,
+            ),
+            _dropdown(
+              'Question count',
+              _model.questionCount,
+              GameSetupViewModel.questionCounts,
+              _model.selectQuestionCount,
+            ),
           ],
         ),
       ),
@@ -304,17 +265,18 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 ButtonSegment(value: false, label: Text('Solo')),
                 ButtonSegment(value: true, label: Text('Pass-and-play')),
               ],
-              selected: {_passAndPlay},
+              selected: {_model.passAndPlay},
               onSelectionChanged: (value) =>
-                  setState(() => _passAndPlay = value.first),
+                  _model.selectPassAndPlay(value.first),
             ),
-            if (_passAndPlay) ...[
-              _dropdown('Number of players', _playerCount, [
-                2,
-                3,
-                4,
-              ], (value) => _playerCount = value),
-              for (var index = 0; index < _playerCount; index++)
+            if (_model.passAndPlay) ...[
+              _dropdown(
+                'Number of players',
+                _model.playerCount,
+                GameSetupViewModel.playerCounts,
+                _model.selectPlayerCount,
+              ),
+              for (var index = 0; index < _model.playerCount; index++)
                 TextFormField(
                   controller: _names[index],
                   decoration: InputDecoration(labelText: 'Player ${index + 1}'),
@@ -353,7 +315,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
           ),
       ],
       onChanged: (value) {
-        if (value != null) setState(() => onChanged(value));
+        if (value != null) onChanged(value);
       },
     );
   }
