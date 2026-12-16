@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'game_engine.dart';
 import 'game_settings.dart';
 import 'match_result.dart';
 import 'player_store.dart';
@@ -49,6 +50,8 @@ class _QuestionScreenState extends State<QuestionScreen> {
       ? ['You']
       : widget.settings.playerNames;
   late final _scores = List.filled(_players.length, 0);
+  late final _streaks = StreakTracker(_players.length);
+  final _game = GameStateMachine();
 
   var _questions = <TriviaQuestion>[];
   Timer? _timer;
@@ -59,7 +62,6 @@ class _QuestionScreenState extends State<QuestionScreen> {
   int _secondsLeft = _questionSeconds;
   bool _usingSamples = false;
   bool _offline = false;
-  bool _roundFinished = false;
   late final LocalPlayer _owner;
 
   int get _player => _index % _players.length;
@@ -94,6 +96,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
       setState(() {
         _questions = round.questions;
         _offline = round.offline;
+        _game.start();
       });
       _startTimer();
     } catch (error) {
@@ -117,6 +120,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
       _usingSamples = true;
       _offline = false;
       _questions = sampleQuestions;
+      _game.start();
     });
     _startTimer();
   }
@@ -148,9 +152,14 @@ class _QuestionScreenState extends State<QuestionScreen> {
       (_, null, _) => AnswerOutcome.skipped,
       _ => AnswerOutcome.incorrect,
     };
+    final streak = _streaks.record(_player, correct);
     setState(() {
       _selectedAnswer = answer;
-      if (correct) _scores[_player] += 10 + _secondsLeft;
+      _scores[_player] += Scoring.pointsFor(
+        correct: correct,
+        secondsLeft: _secondsLeft,
+        streak: streak,
+      );
       _feedback = outcome.label;
       _answers.add(
         MatchAnswer(
@@ -166,14 +175,9 @@ class _QuestionScreenState extends State<QuestionScreen> {
   }
 
   void _useFiftyFifty() {
-    final wrongAnswers =
-        _question.answers
-            .where((answer) => answer != _question.correctAnswer)
-            .toList()
-          ..shuffle();
     setState(() {
       _usedFiftyFifty.add(_player);
-      _hiddenAnswers.addAll(wrongAnswers.take(2));
+      _hiddenAnswers.addAll(fiftyFiftyHidden(_question));
     });
   }
 
@@ -183,9 +187,9 @@ class _QuestionScreenState extends State<QuestionScreen> {
   }
 
   void _nextQuestion() {
-    if (_feedback == null || _roundFinished) return;
+    if (_feedback == null || _game.isFinished) return;
     if (_index + 1 == _questions.length) {
-      _roundFinished = true;
+      _game.finish();
       final result = MatchResult(
         playedAt: DateTime.now(),
         category: _usingSamples ? 'Mixed trivia' : widget.settings.category,
@@ -298,6 +302,8 @@ class _QuestionScreenState extends State<QuestionScreen> {
           Text('Question ${_index + 1} of ${_questions.length}'),
           if (_players.length > 1) Text('${_players[_player]}’s turn'),
           Text('Score ${_scores[_player]}'),
+          if (_streaks.current(_player) > 1)
+            Text('Streak ${_streaks.current(_player)}'),
           Text('${_secondsLeft}s left'),
         ],
       ),
