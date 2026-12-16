@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:animate_gradient/animate_gradient.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'login_view_model.dart';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -151,117 +153,43 @@ class LoginForm extends StatefulWidget {
   State<LoginForm> createState() => _LoginFormState();
 }
 
-enum _AuthMode { signIn, register, resetPassword }
-
 class _LoginFormState extends State<LoginForm> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
-  _AuthMode _mode = _AuthMode.signIn;
-  bool _loading = false;
+  late final _model = LoginViewModel(auth: widget.auth);
   bool _obscure = true;
-  String? _error;
-  bool _resetRequested = false;
 
-  FirebaseAuth get _auth => widget.auth ?? FirebaseAuth.instance;
+  void _clearFeedback(String _) => _model.clearFeedback();
 
-  String get _title => switch (_mode) {
-    _AuthMode.signIn => 'Welcome Back',
-    _AuthMode.register => 'Create an account',
-    _AuthMode.resetPassword => 'Reset your password',
-  };
-
-  String get _buttonLabel => switch (_mode) {
-    _AuthMode.signIn => 'Sign in',
-    _AuthMode.register => 'Register',
-    _AuthMode.resetPassword => 'Send reset link',
-  };
-
-  void _clearFeedback(String _) {
-    if (_error == null && !_resetRequested) return;
-    setState(() {
-      _error = null;
-      _resetRequested = false;
-    });
-  }
-
-  void _showMode(_AuthMode mode) {
+  /// Switches the form, keeping the email but clearing the passwords.
+  void _showMode(AuthMode mode) {
     final email = _email.text;
     _formKey.currentState?.reset();
     _email.text = email;
     _password.clear();
     _confirm.clear();
     FocusScope.of(context).unfocus();
-    setState(() {
-      _mode = mode;
-      _obscure = true;
-      _error = null;
-      _resetRequested = false;
-    });
+    setState(() => _obscure = true);
+    _model.showMode(mode);
   }
 
-  void _submit() {
-    if (_loading || !_formKey.currentState!.validate()) return;
-    final auth = _auth;
-    final email = _email.text.trim();
-    final password = _password.text;
-    _runAuth(() async {
-      switch (_mode) {
-        case _AuthMode.signIn:
-          await auth.signInWithEmailAndPassword(
-            email: email,
-            password: password,
-          );
-        case _AuthMode.register:
-          await auth.createUserWithEmailAndPassword(
-            email: email,
-            password: password,
-          );
-        case _AuthMode.resetPassword:
-          try {
-            await auth.sendPasswordResetEmail(email: email);
-          } on FirebaseAuthException catch (error) {
-            if (error.code != 'user-not-found') rethrow;
-          }
-          if (!mounted) return;
-          _showMode(_AuthMode.signIn);
-          setState(() => _resetRequested = true);
-      }
-    });
-  }
-
-  Future<void> _runAuth(Future<void> Function() action) async {
-    if (_loading) return;
+  Future<void> _submit() async {
+    if (_model.loading || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    setState(() {
-      _loading = true;
-      _error = null;
-      _resetRequested = false;
-    });
-    try {
-      await action();
-    } on FirebaseAuthException catch (error) {
-      if (!mounted) return;
-      final message = switch (error.code) {
-        'invalid-credential' ||
-        'invalid-login-credentials' ||
-        'user-not-found' ||
-        'wrong-password' => 'Email or password is incorrect.',
-        'invalid-email' => 'Enter a valid email.',
-        'email-already-in-use' =>
-          'That email is already registered. Sign in instead.',
-        'weak-password' => 'Choose a stronger password.',
-        'network-request-failed' => 'Check your connection and try again.',
-        'too-many-requests' => 'Too many attempts. Try again later.',
-        'user-disabled' => 'This account is disabled.',
-        'operation-not-allowed' => 'This sign-in option is unavailable.',
-        _ => 'Could not complete the request. Try again.',
-      };
-      setState(() => _error = message);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    final wasReset = _model.mode == AuthMode.resetPassword;
+    await _model.submit(email: _email.text, password: _password.text);
+    if (!mounted || !wasReset || !_model.resetRequested) return;
+    // Back on the sign-in form, with the email still filled in.
+    final email = _email.text;
+    _formKey.currentState?.reset();
+    _email.text = email;
+  }
+
+  Future<void> _continueAsGuest() {
+    FocusScope.of(context).unfocus();
+    return _model.continueAsGuest();
   }
 
   @override
@@ -305,7 +233,9 @@ class _LoginFormState extends State<LoginForm> {
       ),
     );
 
-    return Padding(
+    return ListenableBuilder(
+      listenable: _model,
+      builder: (context, _) => Padding(
       padding: const EdgeInsets.all(24.0),
       child: Form(
         key: _formKey,
@@ -314,7 +244,7 @@ class _LoginFormState extends State<LoginForm> {
           spacing: 16,
           children: [
             Text(
-              _title,
+              _model.title,
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colorScheme.onSurfaceVariant,
@@ -322,13 +252,13 @@ class _LoginFormState extends State<LoginForm> {
             ),
             TextFormField(
               controller: _email,
-              readOnly: _loading,
+              readOnly: _model.loading,
               onChanged: _clearFeedback,
               keyboardType: TextInputType.emailAddress,
-              textInputAction: _mode == _AuthMode.resetPassword
+              textInputAction: _model.mode == AuthMode.resetPassword
                   ? TextInputAction.done
                   : TextInputAction.next,
-              onFieldSubmitted: _mode == _AuthMode.resetPassword
+              onFieldSubmitted: _model.mode == AuthMode.resetPassword
                   ? (_) => _submit()
                   : null,
               style: inputTextStyle,
@@ -341,20 +271,20 @@ class _LoginFormState extends State<LoginForm> {
                 ),
               ),
             ),
-            if (_mode != _AuthMode.resetPassword)
+            if (_model.mode != AuthMode.resetPassword)
               TextFormField(
                 controller: _password,
-                readOnly: _loading,
+                readOnly: _model.loading,
                 onChanged: _clearFeedback,
-                textInputAction: _mode == _AuthMode.register
+                textInputAction: _model.mode == AuthMode.register
                     ? TextInputAction.next
                     : TextInputAction.done,
-                onFieldSubmitted: _mode == _AuthMode.signIn
+                onFieldSubmitted: _model.mode == AuthMode.signIn
                     ? (_) => _submit()
                     : null,
                 obscureText: _obscure,
                 style: inputTextStyle,
-                validator: _validatePassword,
+                validator: _model.validatePassword,
                 decoration: inputDecorationTheme.copyWith(
                   labelText: 'Password',
                   prefixIcon: Icon(
@@ -368,10 +298,10 @@ class _LoginFormState extends State<LoginForm> {
                   ),
                 ),
               ),
-            if (_mode == _AuthMode.register)
+            if (_model.mode == AuthMode.register)
               TextFormField(
                 controller: _confirm,
-                readOnly: _loading,
+                readOnly: _model.loading,
                 onChanged: _clearFeedback,
                 onFieldSubmitted: (_) => _submit(),
                 obscureText: _obscure,
@@ -383,14 +313,14 @@ class _LoginFormState extends State<LoginForm> {
                   labelText: 'Confirm password',
                 ),
               ),
-            if (_resetRequested)
+            if (_model.resetRequested)
               Semantics(
                 liveRegion: true,
                 child: const Text(
                   'If an account uses this email, a reset link is on its way.',
                 ),
               ),
-            if (_error case final String message)
+            if (_model.error case final String message)
               Semantics(
                 liveRegion: true,
                 child: Text(
@@ -404,63 +334,53 @@ class _LoginFormState extends State<LoginForm> {
               width: double.infinity,
               height: 48,
               child: FilledButton(
-                onPressed: _loading ? null : _submit,
-                child: _loading
+                onPressed: _model.loading ? null : _submit,
+                child: _model.loading
                     ? const SizedBox(
                         width: 24,
                         height: 24,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(_buttonLabel),
+                    : Text(_model.buttonLabel),
               ),
             ),
-            if (_mode == _AuthMode.signIn) ...[
+            if (_model.mode == AuthMode.signIn) ...[
               Wrap(
                 alignment: WrapAlignment.center,
                 children: [
                   TextButton(
-                    onPressed: _loading
+                    onPressed: _model.loading
                         ? null
-                        : () => _showMode(_AuthMode.register),
+                        : () => _showMode(AuthMode.register),
                     child: const Text('Create account'),
                   ),
                   TextButton(
-                    onPressed: _loading
+                    onPressed: _model.loading
                         ? null
-                        : () => _showMode(_AuthMode.resetPassword),
+                        : () => _showMode(AuthMode.resetPassword),
                     child: const Text('Forgot password?'),
                   ),
                 ],
               ),
               OutlinedButton(
-                onPressed: _loading
-                    ? null
-                    : () => _runAuth(() async {
-                        await _auth.signInAnonymously();
-                      }),
+                onPressed: _model.loading ? null : _continueAsGuest,
                 child: const Text('Continue as guest'),
               ),
             ] else
               TextButton(
-                onPressed: _loading ? null : () => _showMode(_AuthMode.signIn),
+                onPressed: _model.loading ? null : () => _showMode(AuthMode.signIn),
                 child: const Text('Back to sign in'),
               ),
           ],
         ),
       ),
+      ),
     );
-  }
-
-  String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) return 'Password is required';
-    if (_mode == _AuthMode.register && value.length < 8) {
-      return 'Use at least 8 characters';
-    }
-    return null;
   }
 
   @override
   void dispose() {
+    _model.dispose();
     _email.dispose();
     _password.dispose();
     _confirm.dispose();
