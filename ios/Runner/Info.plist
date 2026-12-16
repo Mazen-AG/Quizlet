@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Quiz Arena listens when you answer questions by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Quiz Arena turns your spoken answers and commands into text.</string>
 </dict>
 </plist>
