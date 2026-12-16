@@ -3,8 +3,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'player_store.dart';
 
 class PlayerRepository {
-  final _local = PlayerStore();
-  final _db = FirebaseFirestore.instance;
+  /// [local] and [db] can be replaced in tests.
+  PlayerRepository({PlayerStore? local, FirebaseFirestore? db})
+    : _local = local ?? PlayerStore(),
+      _db = db ?? FirebaseFirestore.instance;
+
+  final PlayerStore _local;
+  final FirebaseFirestore _db;
 
   Future<LocalPlayer> open(LocalPlayer account) async {
     final saved = await _local.load(account.uid);
