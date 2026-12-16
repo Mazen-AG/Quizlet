@@ -1,95 +1,89 @@
 import 'package:flutter/material.dart';
 
+import 'daily_challenge_view_model.dart';
 import 'daily_progress.dart';
-import 'game_settings.dart';
 import 'question_screen.dart';
-import 'trivia_api.dart';
 
 class DailyChallengeScreen extends StatefulWidget {
-  const DailyChallengeScreen({super.key, required this.uid});
+  const DailyChallengeScreen({super.key, required this.uid, this.viewModel});
 
   final String uid;
+
+  /// Replaces the view-model in tests.
+  final DailyChallengeViewModel? viewModel;
 
   @override
   State<DailyChallengeScreen> createState() => _DailyChallengeScreenState();
 }
 
 class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
-  final _store = DailyProgressStore();
-  late var _progress = _store.load(widget.uid);
+  late final _model =
+      widget.viewModel ?? DailyChallengeViewModel(uid: widget.uid);
+
+  @override
+  void dispose() {
+    // A view-model passed in by a test is disposed by the test.
+    if (widget.viewModel == null) _model.dispose();
+    super.dispose();
+  }
+
+  void _play() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => QuestionScreen(
+          settings: _model.settings,
+          dailyOwnerUid: widget.uid,
+          dailyDate: _model.now,
+          onSaved: _model.refresh,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final categories = TriviaApi.basicCategories.entries.toList();
-    final day = DateTime.utc(now.year, now.month, now.day);
-    final category =
-        categories[(day.millisecondsSinceEpoch ~/ 86400000) %
-            categories.length];
     return Scaffold(
       appBar: AppBar(title: const Text('Daily challenge')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  category.value,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                const Text('10 questions'),
-                const SizedBox(height: 16),
-                FutureBuilder<DailyProgress>(
-                  future: _progress,
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _progress = _store.load(widget.uid);
-                          });
-                        },
-                        child: const Text('Retry loading today’s challenge'),
+            child: ListenableBuilder(
+              listenable: _model,
+              builder: (context, _) => ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text(
+                    _model.category.value,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('${DailyChallengeViewModel.questionCount} questions'),
+                  const SizedBox(height: 16),
+                  FutureBuilder<DailyProgress>(
+                    future: _model.progress,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return TextButton(
+                          onPressed: _model.refresh,
+                          child: const Text('Retry loading today’s challenge'),
+                        );
+                      }
+                      final progress = snapshot.data;
+                      if (progress == null) {
+                        return const LinearProgressIndicator();
+                      }
+                      if (_model.playedToday(progress)) {
+                        return const Text('You finished today’s challenge.');
+                      }
+                      return FilledButton(
+                        onPressed: _play,
+                        child: const Text('Play today’s challenge'),
                       );
-                    }
-                    final progress = snapshot.data;
-                    if (progress == null) {
-                      return const LinearProgressIndicator();
-                    }
-                    if (progress.playedToday(now)) {
-                      return const Text('You finished today’s challenge.');
-                    }
-                    return FilledButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => QuestionScreen(
-                            settings: GameSettings(
-                              category: category.value,
-                              categoryId: category.key,
-                              difficulty: 'Any difficulty',
-                              questionCount: 10,
-                              playerNames: const [],
-                            ),
-                            dailyOwnerUid: widget.uid,
-                            dailyDate: now,
-                            onSaved: () {
-                              if (mounted) {
-                                setState(() {
-                                  _progress = _store.load(widget.uid);
-                                });
-                              }
-                            },
-                          ),
-                        ),
-                      ),
-                      child: const Text('Play today’s challenge'),
-                    );
-                  },
-                ),
-              ],
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
