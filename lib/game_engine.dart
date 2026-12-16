@@ -25,7 +25,7 @@ class Scoring {
     required int streak,
   }) {
     if (!correct) return 0;
-    return basePoints + max(secondsLeft, 0) + streakBonus(streak);
+    return basePoints + max<int>(secondsLeft, 0) + streakBonus(streak);
   }
 }
 

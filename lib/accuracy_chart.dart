@@ -39,7 +39,7 @@ class _AccuracyCardState extends State<AccuracyCard> {
                 children: [
                   const Expanded(child: Text('Could not load your accuracy.')),
                   TextButton(
-                    onPressed: () => setState(() => _stats = _load()),
+                    onPressed: () => setState(() { _stats = _load(); }),
                     child: const Text('Retry'),
                   ),
                 ],
