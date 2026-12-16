@@ -2,7 +2,7 @@
 
 Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Linux/macOS) or `scripts\run_all_tests.cmd` (Windows); see `scripts/README.md`.
 
-299 test cases are listed (some run once per input, so `flutter test` reports more). Fill in the Result column from the auto-test logs for the scoreboard in the project document.
+328 test cases are listed (some run once per input, so `flutter test` reports more). Fill in the Result column from the auto-test logs for the scoreboard in the project document.
 
 ## Unit: `test/unit/api/trivia_api_test.dart`
 
@@ -393,62 +393,116 @@ Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Lin
 | 263 | Accuracy charts on the profile | invites a new player to play first | |
 | 264 | Accuracy charts on the profile | offers a retry when loading fails | |
 
+## Widget: `test/widget/challenges_screen_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 265 | - | says when no challenges were received | |
+| 266 | - | lists received challenges and switches to sent ones | |
+| 267 | - | checks the friend code before continuing | |
+
 ## Widget: `test/widget/game_setup_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 265 | - | loads categories from the API repository | |
-| 266 | - | offers a retry when categories cannot load | |
-| 267 | - | starts a solo round with the default 10 questions | |
-| 268 | - | offers 5 to 50 questions | |
-| 269 | Pass-and-play names | shows two name fields by default | |
-| 270 | Pass-and-play names | requires every name | |
-| 271 | Pass-and-play names | rejects the same name twice, ignoring case and spaces | |
-| 272 | Pass-and-play names | starts with unique, trimmed names | |
-| 273 | Pass-and-play names | keeps typed names when the screen rotates | |
+| 268 | - | loads categories from the API repository | |
+| 269 | - | offers a retry when categories cannot load | |
+| 270 | - | starts a solo round with the default 10 questions | |
+| 271 | - | offers 5 to 50 questions | |
+| 272 | Pass-and-play names | shows two name fields by default | |
+| 273 | Pass-and-play names | requires every name | |
+| 274 | Pass-and-play names | rejects the same name twice, ignoring case and spaces | |
+| 275 | Pass-and-play names | starts with unique, trimmed names | |
+| 276 | Pass-and-play names | keeps typed names when the screen rotates | |
+
+## Widget: `test/widget/home_screen_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 277 | - | shows the daily challenge, streak and game modes | |
+| 278 | - | asks a new account to choose a nickname | |
+| 279 | - | does not ask a guest for a nickname | |
+| 280 | - | a guest is asked to sign in before challenging a friend | |
+| 281 | - | explains a failed sign-out | |
+| 282 | - | puts the mode cards in two columns on a tablet | |
+
+## Widget: `test/widget/leaderboard_card_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 283 | - | shows the global ranking with your row marked | |
+| 284 | - | switches to the weekly ranking | |
+| 285 | - | explains a failed load | |
+| 286 | - | shows an empty weekly board | |
+| 287 | - | asks a guest to sign in | |
+
+## Widget: `test/widget/login_form_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 288 | - | shows the sign-in form | |
+| 289 | - | requires an email and a password | |
+| 290 | - | rejects an invalid email | |
+| 291 | - | signs in with the trimmed email | |
+| 292 | - | shows a clear message for wrong credentials | |
+| 293 | registration | asks to confirm a password of at least 8 characters | |
+| 294 | registration | creates the account when the form is valid | |
+| 295 | - | sends a reset link and returns to sign in | |
+| 296 | - | continues as a guest | |
+
+## Widget: `test/widget/question_packs_screen_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 297 | - | says when there are no packs yet | |
+| 298 | - | lists each pack with play, edit and share | |
+| 299 | - | offers a retry when the packs cannot load | |
+| 300 | - | shows the share code of a published pack | |
+| 301 | - | a guest is asked to sign in to share | |
+| 302 | - | checks the pack code before importing | |
 
 ## Widget: `test/widget/question_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 274 | Question screen | shows the question, four options, timer, score and lifelines | |
-| 275 | Question screen | a correct answer scores base points plus time left | |
-| 276 | Question screen | a wrong answer scores nothing and shows the right one | |
-| 277 | Question screen | the countdown runs and ends the question at zero | |
-| 278 | Question screen | answers in a row build a streak bonus | |
-| 279 | Question screen | 50/50 removes two wrong answers and can be used once | |
-| 280 | Question screen | skip moves on without points | |
-| 281 | Question screen | pass-and-play gives each player a turn | |
-| 282 | Responsive answer layout | phone portrait: answers in one column | |
-| 283 | Responsive answer layout | tablet: answers in a 2×2 grid | |
-| 284 | Responsive answer layout | phone landscape: answers in a 2×2 grid | |
-| 285 | Responsive answer layout | rotating keeps the question, lifelines and timer | |
+| 303 | Question screen | shows the question, four options, timer, score and lifelines | |
+| 304 | Question screen | a correct answer scores base points plus time left | |
+| 305 | Question screen | a wrong answer scores nothing and shows the right one | |
+| 306 | Question screen | the countdown runs and ends the question at zero | |
+| 307 | Question screen | answers in a row build a streak bonus | |
+| 308 | Question screen | 50/50 removes two wrong answers and can be used once | |
+| 309 | Question screen | skip moves on without points | |
+| 310 | Question screen | pass-and-play gives each player a turn | |
+| 311 | Responsive answer layout | phone portrait: answers in one column | |
+| 312 | Responsive answer layout | tablet: answers in a 2×2 grid | |
+| 313 | Responsive answer layout | phone landscape: answers in a 2×2 grid | |
+| 314 | Responsive answer layout | rotating keeps the question, lifelines and timer | |
 
 ## Widget: `test/widget/results_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 286 | - | shows the final score, accuracy and time taken | |
-| 287 | - | reviews each answer with the correct one | |
-| 288 | - | lists every player for pass-and-play | |
-| 289 | - | puts the score beside the review on a tablet | |
+| 315 | - | shows the final score, accuracy and time taken | |
+| 316 | - | reviews each answer with the correct one | |
+| 317 | - | lists every player for pass-and-play | |
+| 318 | - | puts the score beside the review on a tablet | |
 
 ## Widget: `test/widget/voice_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 290 | - | answers by saying the letter | |
-| 291 | - | answers by saying the answer text | |
-| 292 | - | voice commands use lifelines and move on | |
-| 293 | - | reads the question and options aloud | |
-| 294 | - | explains when nothing was heard | |
-| 295 | - | explains when the microphone is unavailable | |
-| 296 | - | the speaker button switches reading on and off | |
-| 297 | - | the question screen shows the voice button | |
+| 319 | - | answers by saying the letter | |
+| 320 | - | answers by saying the answer text | |
+| 321 | - | voice commands use lifelines and move on | |
+| 322 | - | reads the question and options aloud | |
+| 323 | - | explains when nothing was heard | |
+| 324 | - | explains when the microphone is unavailable | |
+| 325 | - | the speaker button switches reading on and off | |
+| 326 | - | the question screen shows the voice button | |
 
 ## Integration: `integration_test/solo_game_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 298 | - | solo game: answer all questions, then the result is saved in history and queued for the leaderboard | |
-| 299 | - | pass-and-play game: saved in history but not queued for the leaderboard | |
+| 327 | - | solo game: answer all questions, then the result is saved in history and queued for the leaderboard | |
+| 328 | - | pass-and-play game: saved in history but not queued for the leaderboard | |
