@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import 'app_settings.dart';
 import 'profile_view_model.dart';
+import 'quiz_database.dart';
 import 'quiz_notifications.dart';
 import 'score_sync_controller.dart';
 
@@ -24,6 +25,8 @@ void main() async {
   final darkTheme = ThemeDecoder.decodeThemeData(themeJsonD)!;
 
   final settings = await AppSettings.load();
+  // Lock the encrypted database while the app is in the background.
+  QuizDatabase.closeWhenInactive();
   try {
     await QuizNotifications.instance.initialize();
   } catch (error) {
