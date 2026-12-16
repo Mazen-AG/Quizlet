@@ -1,10 +1,56 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as path;
 import 'package:sqflite_sqlcipher/sqflite.dart';
 
 import 'database_encryption.dart';
 
+/// The app's encrypted SQLite database (SQLCipher).
+///
+/// The file is always encrypted on disk. While the app is in the background
+/// the database is also closed, so the unlocked connection and its key are
+/// not kept in memory while the app is inactive (requirement #3). It opens
+/// again, with the key from the Android Keystore, the next time it is used.
 class QuizDatabase {
   static Future<Database>? _opening;
+  static AppLifecycleListener? _lifecycle;
+  static Timer? _closeTimer;
+
+  /// How long the app must stay in the background before the database
+  /// closes. The delay lets a save that is still running finish first.
+  static const closeDelay = Duration(seconds: 5);
+
+  /// Closes the database whenever the app stays in the background for
+  /// [closeDelay]. Call it once when the app starts.
+  static void closeWhenInactive() {
+    _lifecycle ??= AppLifecycleListener(
+      onPause: _scheduleClose,
+      onDetach: _scheduleClose,
+      onResume: () => _closeTimer?.cancel(),
+    );
+  }
+
+  /// Whether the database is waiting to close in the background.
+  @visibleForTesting
+  static bool get closeScheduled => _closeTimer?.isActive ?? false;
+
+  static void _scheduleClose() {
+    _closeTimer?.cancel();
+    _closeTimer = Timer(closeDelay, () => unawaited(close()));
+  }
+
+  /// Closes the database if it is open. The next [open] unlocks it again.
+  static Future<void> close() async {
+    final opening = _opening;
+    if (opening == null) return;
+    _opening = null;
+    try {
+      await (await opening).close();
+    } catch (error) {
+      debugPrint('Could not close the database: $error');
+    }
+  }
 
   static Future<Database> open() async {
     final opening = _opening ??= _open();
