@@ -34,7 +34,6 @@ class _LoginState extends State<Login> {
 
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = colorScheme.brightness == Brightness.dark;
-    //sfinal isDark = false;
 
     final primaryColors = isDark
         ? [
@@ -81,16 +80,16 @@ class _LoginState extends State<Login> {
       ),
     );
   }
-/*
-Container(
-          decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [Colors.blueAccent, Colors.deepPurpleAccent],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter
-              )
-          ),
-          child:
- */
+
+  /// The form card is slightly see-through so the animated gradient shows.
+  Color _cardColor() {
+    final colors = Theme.of(context).colorScheme;
+    final surface = colors.brightness == Brightness.dark
+        ? colors.surfaceContainerLow
+        : colors.surfaceContainerLowest;
+    return surface.withValues(alpha: 0.9);
+  }
+
   // A wide layout, typically for tablets or landscape mode.
   Widget _buildWideLayout(BoxConstraints constraints, bool isDark) {
     return SizedBox.expand(
@@ -104,9 +103,7 @@ Container(
                 Expanded(
                   child: Card(
                     elevation: 6,
-                    color: isDark
-                        ? const Color(0xFF1F1A24).withValues(alpha: 0.9)
-                        : Colors.white.withValues(alpha: 0.9),
+                    color: _cardColor(),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
                     ),
@@ -131,9 +128,7 @@ Container(
               const SizedBox(height: 24),
               Card(
                 elevation: 6,
-                color: isDark
-                    ? const Color(0xFF1F1A24).withValues(alpha: 0.9)
-                    : Colors.white.withValues(alpha: 0.9),
+                color: _cardColor(),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24),
                 ),
@@ -279,29 +274,19 @@ class _LoginFormState extends State<LoginForm> {
         ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.6)
         : colorScheme.surface.withValues(alpha: 0.9);
 
-    final inputTextStyle = TextStyle(
+    final inputTextStyle = theme.textTheme.bodyLarge?.copyWith(
       color: colorScheme.onSurface,
-      fontSize: 16,
     );
-    /*
-    final theme = Theme.of(context);
-final colorScheme = theme.colorScheme;
-final isDark = colorScheme.brightness == Brightness.dark;
-
-final cardColor = isDark
-    ? colorScheme.surfaceContainerLow.withValues(alpha: 0.92)
-    : colorScheme.surfaceContainerLowest.withValues(alpha: 0.95);
-
-final inputFillColor = isDark
-    ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.65)
-    : colorScheme.surfaceContainerHigh.withValues(alpha: 0.9);
-     */
 
     final inputDecorationTheme = InputDecoration(
       filled: true,
       fillColor: inputFillColor,
-      labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
-      hintStyle: TextStyle(color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
+      labelStyle: theme.textTheme.bodyLarge?.copyWith(
+        color: colorScheme.onSurfaceVariant,
+      ),
+      hintStyle: theme.textTheme.bodyLarge?.copyWith(
+        color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: colorScheme.outline.withValues(alpha: 0.5)),
