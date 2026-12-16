@@ -2,7 +2,7 @@
 
 Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Linux/macOS) or `scripts\run_all_tests.cmd` (Windows); see `scripts/README.md`.
 
-143 test cases are listed (a few run once per input, so `flutter test` reports more). Fill in the Result column from the auto-test logs for the scoreboard in the project document.
+173 test cases are listed (some run once per input, so `flutter test` reports more). Fill in the Result column from the auto-test logs for the scoreboard in the project document.
 
 ## Unit: `test/unit/api/trivia_api_test.dart`
 
@@ -108,7 +108,7 @@ Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Lin
 | 73 | TriviaQuestion.fromJson (API response decoding) | fails on a malformed response | |
 | 74 | TriviaQuestion shared JSON (custom packs and challenges) | round-trips through toSharedJson and fromSharedJson | |
 | 75 | TriviaQuestion shared JSON (custom packs and challenges) | accepts a valid question | |
-| 76 | TriviaQuestion shared JSON (custom packs and challenges) | rejects <invalid case> | |
+| 76 | TriviaQuestion shared JSON (custom packs and challenges) | rejects <each invalid case> | |
 | 77 | TriviaQuestion shared JSON (custom packs and challenges) | rejects something that is not a map | |
 
 ## Unit: `test/unit/repositories/trivia_repository_test.dart`
@@ -123,7 +123,7 @@ Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Lin
 | 83 | loadCategories | returns API categories and saves them | |
 | 84 | loadCategories | uses saved categories when offline | |
 | 85 | loadCategories | fails when offline with nothing saved | |
-| 86 | loadCategories | markShown records the question in the cache | |
+| 86 | - | markShown records the question in the cache | |
 
 ## Unit: `test/unit/validation/validation_test.dart`
 
@@ -175,49 +175,94 @@ Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Lin
 | 115 | saveNickname | saves a free nickname | |
 | 116 | saveNickname | reports a failed save | |
 
+## Unit: `test/unit/voice/voice_commands_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 117 | parseVoiceAnswer | <each spoken answer> selects the right option | |
+| 118 | parseVoiceAnswer | returns null for words that are not an answer | |
+| 119 | parseVoiceAnswer | prefers the exact answer text over a letter | |
+| 120 | parseVoiceAnswer | prefers the longest answer that was said | |
+| 121 | parseVoiceAnswer | ignores letters beyond the number of options | |
+| 122 | questionScript (read aloud) | reads the question and all four options with letters | |
+| 123 | questionScript (read aloud) | skips options removed by 50/50 | |
+| 124 | matchVoiceCommand | finds a command inside a sentence | |
+| 125 | matchVoiceCommand | checks longer phrases first | |
+| 126 | matchVoiceCommand | matches whole words only | |
+| 127 | matchVoiceCommand | ignores case and punctuation | |
+| 128 | matchVoiceCommand | returns null when nothing matches | |
+| 129 | - | resultScript reads the final score and accuracy | |
+
+## Widget: `test/widget/accuracy_chart_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 130 | AccuracyStats | adds up the overall accuracy | |
+| 131 | AccuracyStats | an empty history has no accuracy | |
+| 132 | AccuracyStats | a point gives its ratio and percent | |
+| 133 | Accuracy charts on the profile | loads the player's statistics | |
+| 134 | Accuracy charts on the profile | shows overall accuracy and a bar per category | |
+| 135 | Accuracy charts on the profile | describes the charts for screen readers | |
+| 136 | Accuracy charts on the profile | puts the two charts side by side on a tablet | |
+| 137 | Accuracy charts on the profile | invites a new player to play first | |
+| 138 | Accuracy charts on the profile | offers a retry when loading fails | |
+
 ## Widget: `test/widget/game_setup_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 117 | - | loads categories from the API repository | |
-| 118 | - | offers a retry when categories cannot load | |
-| 119 | - | starts a solo round with the default 10 questions | |
-| 120 | - | offers 5 to 50 questions | |
-| 121 | Pass-and-play names | shows two name fields by default | |
-| 122 | Pass-and-play names | requires every name | |
-| 123 | Pass-and-play names | rejects the same name twice, ignoring case and spaces | |
-| 124 | Pass-and-play names | starts with unique, trimmed names | |
-| 125 | Pass-and-play names | keeps typed names when the screen rotates | |
+| 139 | - | loads categories from the API repository | |
+| 140 | - | offers a retry when categories cannot load | |
+| 141 | - | starts a solo round with the default 10 questions | |
+| 142 | - | offers 5 to 50 questions | |
+| 143 | Pass-and-play names | shows two name fields by default | |
+| 144 | Pass-and-play names | requires every name | |
+| 145 | Pass-and-play names | rejects the same name twice, ignoring case and spaces | |
+| 146 | Pass-and-play names | starts with unique, trimmed names | |
+| 147 | Pass-and-play names | keeps typed names when the screen rotates | |
 
 ## Widget: `test/widget/question_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 126 | Question screen | shows the question, four options, timer, score and lifelines | |
-| 127 | Question screen | a correct answer scores base points plus time left | |
-| 128 | Question screen | a wrong answer scores nothing and shows the right one | |
-| 129 | Question screen | the countdown runs and ends the question at zero | |
-| 130 | Question screen | answers in a row build a streak bonus | |
-| 131 | Question screen | 50/50 removes two wrong answers and can be used once | |
-| 132 | Question screen | skip moves on without points | |
-| 133 | Question screen | pass-and-play gives each player a turn | |
-| 134 | Responsive answer layout | phone portrait: answers in one column | |
-| 135 | Responsive answer layout | tablet: answers in a 2×2 grid | |
-| 136 | Responsive answer layout | phone landscape: answers in a 2×2 grid | |
-| 137 | Responsive answer layout | rotating keeps the question, lifelines and timer | |
+| 148 | Question screen | shows the question, four options, timer, score and lifelines | |
+| 149 | Question screen | a correct answer scores base points plus time left | |
+| 150 | Question screen | a wrong answer scores nothing and shows the right one | |
+| 151 | Question screen | the countdown runs and ends the question at zero | |
+| 152 | Question screen | answers in a row build a streak bonus | |
+| 153 | Question screen | 50/50 removes two wrong answers and can be used once | |
+| 154 | Question screen | skip moves on without points | |
+| 155 | Question screen | pass-and-play gives each player a turn | |
+| 156 | Responsive answer layout | phone portrait: answers in one column | |
+| 157 | Responsive answer layout | tablet: answers in a 2×2 grid | |
+| 158 | Responsive answer layout | phone landscape: answers in a 2×2 grid | |
+| 159 | Responsive answer layout | rotating keeps the question, lifelines and timer | |
 
 ## Widget: `test/widget/results_screen_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 138 | - | shows the final score, accuracy and time taken | |
-| 139 | - | reviews each answer with the correct one | |
-| 140 | - | lists every player for pass-and-play | |
-| 141 | - | puts the score beside the review on a tablet | |
+| 160 | - | shows the final score, accuracy and time taken | |
+| 161 | - | reviews each answer with the correct one | |
+| 162 | - | lists every player for pass-and-play | |
+| 163 | - | puts the score beside the review on a tablet | |
+
+## Widget: `test/widget/voice_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 164 | - | answers by saying the letter | |
+| 165 | - | answers by saying the answer text | |
+| 166 | - | voice commands use lifelines and move on | |
+| 167 | - | reads the question and options aloud | |
+| 168 | - | explains when nothing was heard | |
+| 169 | - | explains when the microphone is unavailable | |
+| 170 | - | the speaker button switches reading on and off | |
+| 171 | - | the question screen shows the voice button | |
 
 ## Integration: `integration_test/solo_game_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 142 | - | solo game: answer all questions, then the result is saved in history and queued for the leaderboard | |
-| 143 | - | pass-and-play game: saved in history but not queued for the leaderboard | |
+| 172 | - | solo game: answer all questions, then the result is saved in history and queued for the leaderboard | |
+| 173 | - | pass-and-play game: saved in history but not queued for the leaderboard | |
