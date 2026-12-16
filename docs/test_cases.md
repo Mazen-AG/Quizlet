@@ -2,7 +2,7 @@
 
 Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Linux/macOS) or `scripts\run_all_tests.cmd` (Windows); see `scripts/README.md`.
 
-328 test cases are listed (some run once per input, so `flutter test` reports more). Fill in the Result column from the auto-test logs for the scoreboard in the project document.
+329 test cases are listed (some run once per input, so `flutter test` reports more). Fill in the Result column from the auto-test logs for the scoreboard in the project document.
 
 ## Unit: `test/unit/api/trivia_api_test.dart`
 
@@ -500,9 +500,15 @@ Generated from the test files. Run them all with `scripts/run_all_tests.sh` (Lin
 | 325 | - | the speaker button switches reading on and off | |
 | 326 | - | the question screen shows the voice button | |
 
+## Integration: `integration_test/question_pack_test.dart`
+
+| # | Group | Test case | Result |
+|---|---|---|---|
+| 327 | - | question pack: create a pack, play it, then the round is saved in history but not queued for the leaderboard | |
+
 ## Integration: `integration_test/solo_game_test.dart`
 
 | # | Group | Test case | Result |
 |---|---|---|---|
-| 327 | - | solo game: answer all questions, then the result is saved in history and queued for the leaderboard | |
-| 328 | - | pass-and-play game: saved in history but not queued for the leaderboard | |
+| 328 | - | solo game: answer all questions, then the result is saved in history and queued for the leaderboard | |
+| 329 | - | pass-and-play game: saved in history but not queued for the leaderboard | |
