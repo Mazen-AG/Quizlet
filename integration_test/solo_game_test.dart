@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
+import 'package:quizlet/accuracy_store.dart';
 import 'package:quizlet/game_settings.dart';
 import 'package:quizlet/match_history_store.dart';
 import 'package:quizlet/pending_score_store.dart';
@@ -132,6 +133,11 @@ void main() {
       expect(queued, hasLength(1));
       expect(queued.single.matchId, history.single.id);
       expect(queued.single.points, history.single.score);
+
+      // The profile accuracy charts read the same answers.
+      final accuracy = await AccuracyStore().load(uid);
+      expect(accuracy.totalAnswers, _settings.questionCount);
+      expect(accuracy.recentMatches, hasLength(1));
     },
     timeout: const Timeout(Duration(minutes: 3)),
   );
@@ -157,6 +163,8 @@ void main() {
       expect(history, hasLength(1));
       expect(history.single.playerCount, 2);
       expect(await PendingScoreStore().load(uid), isEmpty);
+      // Pass-and-play answers are not counted in a player's accuracy.
+      expect((await AccuracyStore().load(uid)).isEmpty, isTrue);
     },
     timeout: const Timeout(Duration(minutes: 3)),
   );

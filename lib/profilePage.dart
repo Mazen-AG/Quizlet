@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'accuracy_chart.dart';
 import 'challenges_screen.dart';
 import 'daily_progress.dart';
 import 'leaderboard_card.dart';
@@ -91,6 +92,10 @@ class _profilePageState extends State<profilePage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 16),
+
+                // Accuracy charts from the saved solo matches.
+                AccuracyCard(ownerUid: player.uid),
                 const SizedBox(height: 16),
 
                 Card(
