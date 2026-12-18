@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/daily_challenge_view_model.dart';
-import 'package:quizlet/daily_progress.dart';
-import 'package:quizlet/trivia_api.dart';
+import 'package:quizlet/view_models/daily_challenge_view_model.dart';
+import 'package:quizlet/data/local/daily_progress.dart';
+import 'package:quizlet/data/api/trivia_api.dart';
 
 class MockDailyProgressStore extends Mock implements DailyProgressStore {}
 

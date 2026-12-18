@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/leaderboard_card.dart';
-import 'package:quizlet/leaderboard_repository.dart';
-import 'package:quizlet/leaderboard_view_model.dart';
-import 'package:quizlet/score_sync_controller.dart';
+import 'package:quizlet/views/widgets/leaderboard_card.dart';
+import 'package:quizlet/repositories/leaderboard_repository.dart';
+import 'package:quizlet/view_models/leaderboard_view_model.dart';
+import 'package:quizlet/view_models/score_sync_controller.dart';
 
 import '../helpers/question_harness.dart';
 

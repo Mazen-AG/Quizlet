@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/game_settings.dart';
-import 'package:quizlet/trivia_api.dart';
-import 'package:quizlet/trivia_cache.dart';
-import 'package:quizlet/trivia_question.dart';
-import 'package:quizlet/trivia_repository.dart';
+import 'package:quizlet/models/game_settings.dart';
+import 'package:quizlet/data/api/trivia_api.dart';
+import 'package:quizlet/data/local/trivia_cache.dart';
+import 'package:quizlet/models/trivia_question.dart';
+import 'package:quizlet/repositories/trivia_repository.dart';
 
 class MockTriviaApi extends Mock implements TriviaApi {}
 

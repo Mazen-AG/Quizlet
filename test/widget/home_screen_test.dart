@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
-import 'package:quizlet/daily_progress.dart';
-import 'package:quizlet/home_screen.dart';
-import 'package:quizlet/home_view_model.dart';
-import 'package:quizlet/player_store.dart';
-import 'package:quizlet/profile_view_model.dart';
-import 'package:quizlet/quiz_notifications.dart';
-import 'package:quizlet/score_sync_controller.dart';
+import 'package:quizlet/data/local/daily_progress.dart';
+import 'package:quizlet/views/screens/home_screen.dart';
+import 'package:quizlet/view_models/home_view_model.dart';
+import 'package:quizlet/data/local/player_store.dart';
+import 'package:quizlet/view_models/profile_view_model.dart';
+import 'package:quizlet/services/quiz_notifications.dart';
+import 'package:quizlet/view_models/score_sync_controller.dart';
 
 import '../helpers/question_harness.dart';
 

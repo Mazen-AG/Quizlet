@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
-import 'package:quizlet/game_settings.dart';
-import 'package:quizlet/player_repository.dart';
-import 'package:quizlet/player_store.dart';
-import 'package:quizlet/profile_view_model.dart';
-import 'package:quizlet/question_screen.dart';
-import 'package:quizlet/sample_questions.dart';
+import 'package:quizlet/models/game_settings.dart';
+import 'package:quizlet/repositories/player_repository.dart';
+import 'package:quizlet/data/local/player_store.dart';
+import 'package:quizlet/view_models/profile_view_model.dart';
+import 'package:quizlet/views/screens/question_screen.dart';
+import 'package:quizlet/data/local/sample_questions.dart';
 
 class MockPlayerRepository extends Mock implements PlayerRepository {}
 

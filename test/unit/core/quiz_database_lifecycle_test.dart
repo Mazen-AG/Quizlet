@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/quiz_database.dart';
+import 'package:quizlet/data/local/quiz_database.dart';
 
 /// Moves the test app to the background one state at a time, the way the
 /// phone does: resumed → inactive → hidden → paused.

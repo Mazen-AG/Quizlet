@@ -2,9 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/daily_progress.dart';
-import 'package:quizlet/home_view_model.dart';
-import 'package:quizlet/quiz_notifications.dart';
+import 'package:quizlet/data/local/daily_progress.dart';
+import 'package:quizlet/view_models/home_view_model.dart';
+import 'package:quizlet/services/quiz_notifications.dart';
 
 class MockFirebaseAuth extends Mock implements FirebaseAuth {}
 

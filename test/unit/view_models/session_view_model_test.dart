@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/player_store.dart';
-import 'package:quizlet/profile_view_model.dart';
-import 'package:quizlet/score_sync_controller.dart';
-import 'package:quizlet/session_view_model.dart';
+import 'package:quizlet/data/local/player_store.dart';
+import 'package:quizlet/view_models/profile_view_model.dart';
+import 'package:quizlet/view_models/score_sync_controller.dart';
+import 'package:quizlet/view_models/session_view_model.dart';
 
 class MockProfileViewModel extends Mock implements ProfileViewModel {}
 

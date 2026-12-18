@@ -3,14 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
-import 'package:quizlet/match_history_store.dart';
-import 'package:quizlet/pending_score_store.dart';
-import 'package:quizlet/player_repository.dart';
-import 'package:quizlet/player_store.dart';
-import 'package:quizlet/profile_view_model.dart';
-import 'package:quizlet/question_pack_store.dart';
-import 'package:quizlet/question_packs_screen.dart';
-import 'package:quizlet/quiz_database.dart';
+import 'package:quizlet/data/local/match_history_store.dart';
+import 'package:quizlet/data/local/pending_score_store.dart';
+import 'package:quizlet/repositories/player_repository.dart';
+import 'package:quizlet/data/local/player_store.dart';
+import 'package:quizlet/view_models/profile_view_model.dart';
+import 'package:quizlet/data/local/question_pack_store.dart';
+import 'package:quizlet/views/screens/question_packs_screen.dart';
+import 'package:quizlet/data/local/quiz_database.dart';
 
 class _LocalPlayers extends Mock implements PlayerRepository {}
 

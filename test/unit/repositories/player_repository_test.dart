@@ -1,8 +1,8 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/player_repository.dart';
-import 'package:quizlet/player_store.dart';
+import 'package:quizlet/repositories/player_repository.dart';
+import 'package:quizlet/data/local/player_store.dart';
 
 class MockPlayerStore extends Mock implements PlayerStore {}
 

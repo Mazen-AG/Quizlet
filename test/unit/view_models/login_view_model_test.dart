@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/login_view_model.dart';
+import 'package:quizlet/view_models/login_view_model.dart';
 
 class MockFirebaseAuth extends Mock implements FirebaseAuth {}
 

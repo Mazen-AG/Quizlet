@@ -1,7 +1,7 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/leaderboard_repository.dart';
-import 'package:quizlet/leaderboard_week.dart';
+import 'package:quizlet/repositories/leaderboard_repository.dart';
+import 'package:quizlet/core/leaderboard_week.dart';
 
 void main() {
   late FakeFirebaseFirestore db;

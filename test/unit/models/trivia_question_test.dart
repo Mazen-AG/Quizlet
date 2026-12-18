@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/trivia_question.dart';
+import 'package:quizlet/models/trivia_question.dart';
 
 void main() {
   group('TriviaQuestion.fromJson (API response decoding)', () {

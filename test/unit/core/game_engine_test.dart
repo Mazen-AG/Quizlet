@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/game_engine.dart';
-import 'package:quizlet/trivia_question.dart';
+import 'package:quizlet/core/game_engine.dart';
+import 'package:quizlet/models/trivia_question.dart';
 
 void main() {
   group('Scoring with time bonus and streaks', () {
