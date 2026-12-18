@@ -319,7 +319,7 @@ class _profilePageState extends State<profilePage> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.whatshot, color: Colors.deepOrange),
+                    Icon(Icons.whatshot, color: colorScheme.tertiary),
                     const SizedBox(width: 8),
                     Text(
                       "Quiz Streak",
@@ -332,7 +332,7 @@ class _profilePageState extends State<profilePage> {
                 Text(
                   "${active.where((day) => day).length}/7 days in current streak",
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.deepOrange,
+                    color: colorScheme.tertiary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -358,11 +358,11 @@ class _profilePageState extends State<profilePage> {
                       decoration: BoxDecoration(
                         color: active[index] ? colorScheme.primaryContainer : colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(10),
-                        boxShadow: const [
+                        boxShadow: [
                           BoxShadow(
-                            color: Colors.black12,
+                            color: colorScheme.shadow.withValues(alpha: 0.12),
                             blurRadius: 2,
-                            offset: Offset(0, 1),
+                            offset: const Offset(0, 1),
                           )
                         ],
                       ),
