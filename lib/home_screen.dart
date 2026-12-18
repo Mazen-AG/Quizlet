@@ -7,7 +7,7 @@ import 'daily_challenge_screen.dart';
 import 'game_setup_screen.dart';
 import 'home_view_model.dart';
 import 'nickname_dialog.dart';
-import 'profilePage.dart';
+import 'profile_screen.dart';
 import 'profile_view_model.dart';
 import 'question_packs_screen.dart';
 import 'score_sync_controller.dart';
@@ -129,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _openQuestionPacks(context);
       case 'profile':
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const profilePage()),
+          MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
         );
     }
   }
@@ -175,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             icon: const Icon(Icons.account_circle),
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const profilePage()),
+                MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
               );
             },
           ),

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/LoginScreen.dart';
+import 'package:quizlet/login_screen.dart';
 import 'package:quizlet/profile_view_model.dart';
 import 'package:quizlet/question_pack_store.dart';
 import 'package:quizlet/trivia_question.dart';

@@ -12,14 +12,14 @@ import 'profile_view_model.dart';
 import 'score_sync_controller.dart';
 import 'settings_screen.dart';
 
-class profilePage extends StatefulWidget {
-  const profilePage({super.key});
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
 
   @override
-  State<profilePage> createState() => _profilePageState();
+  State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _profilePageState extends State<profilePage> {
+class _ProfileScreenState extends State<ProfileScreen> {
   late final _daily = DailyProgressStore().load(
     context.read<ProfileViewModel>().player!.uid,
   );
