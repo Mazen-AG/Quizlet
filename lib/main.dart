@@ -49,11 +49,11 @@ class MyApp extends StatelessWidget {
   final ThemeData lightTheme;
   const MyApp({super.key, required this.darkTheme, required this.lightTheme});
 
-  // This widget is the root of your application.
+  // The root of the app: both themes, the saved theme choice and the first screen.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Quiz Arena',
       debugShowCheckedModeBanner: false,
       theme: lightTheme,
       darkTheme: darkTheme,
@@ -62,19 +62,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-
-//TODO: use this in the other screens to set the title correctly
-/*
-import 'package:flutter/services.dart';
-
-void setAppTitle(String title, BuildContext context) {
-  SystemChrome.setApplicationSwitcherDescription(
-    ApplicationSwitcherDescription(
-      label: title,
-      primaryColor: Theme.of(context).primaryColor.value,
-    ),
-  );
-}
- */
-
-//TODO: found this near package for simple speach to text for flutter, try it out in milestone 2 https://pub.dev/packages/speech_to_text
