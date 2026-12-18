@@ -1,35 +1,40 @@
 import 'package:flutter/material.dart';
 
-import 'match_history_store.dart';
+import 'match_history_view_model.dart';
 import 'match_result.dart';
 import 'results_screen.dart';
 
 class MatchHistoryScreen extends StatefulWidget {
-  const MatchHistoryScreen({super.key, required this.ownerUid});
+  const MatchHistoryScreen({
+    super.key,
+    required this.ownerUid,
+    this.viewModel,
+  });
 
   final String ownerUid;
+
+  /// Replaces the view-model in tests.
+  final MatchHistoryViewModel? viewModel;
 
   @override
   State<MatchHistoryScreen> createState() => _MatchHistoryScreenState();
 }
 
 class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
-  final _store = MatchHistoryStore.instance;
-  late Future<List<MatchSummary>> _matches;
-  String? _openingId;
+  late final _model =
+      widget.viewModel ?? MatchHistoryViewModel(ownerUid: widget.ownerUid);
 
   @override
-  void initState() {
-    super.initState();
-    _matches = _store.loadHistory(widget.ownerUid);
+  void dispose() {
+    // A view-model passed in by a test is disposed by the test.
+    if (widget.viewModel == null) _model.dispose();
+    super.dispose();
   }
 
   Future<void> _openMatch(MatchSummary summary) async {
-    if (_openingId != null) return;
-    setState(() => _openingId = summary.id);
     try {
-      final result = await _store.loadMatch(widget.ownerUid, summary.id);
-      if (!mounted) return;
+      final result = await _model.open(summary);
+      if (result == null || !mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => ResultsScreen(result: result)),
       );
@@ -38,8 +43,6 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not open this match.')),
       );
-    } finally {
-      if (mounted) setState(() => _openingId = null);
     }
   }
 
@@ -51,8 +54,10 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Match history')),
       body: SafeArea(
-        child: FutureBuilder<List<MatchSummary>>(
-          future: _matches,
+        child: ListenableBuilder(
+          listenable: _model,
+          builder: (context, _) => FutureBuilder<List<MatchSummary>>(
+          future: _model.matches,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
@@ -64,9 +69,7 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
                   children: [
                     const Text('Could not load match history.'),
                     TextButton(
-                      onPressed: () => setState(() {
-                        _matches = _store.loadHistory(widget.ownerUid);
-                      }),
+                      onPressed: _model.refresh,
                       child: const Text('Retry'),
                     ),
                   ],
@@ -91,19 +94,15 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
                     final time = format.formatTimeOfDay(
                       TimeOfDay.fromDateTime(match.playedAt),
                     );
-                    final players = match.playerCount == 1
-                        ? 'Solo'
-                        : '${match.playerCount} players';
+                    final players = MatchHistoryViewModel.playersOf(match);
                     return Card(
                       margin: EdgeInsets.zero,
                       color: colors.surfaceContainerLow,
                       child: ListTile(
                         leading: const Icon(Icons.history),
-                        title: Text(
-                          match.isSample ? 'Sample round' : match.category,
-                        ),
+                        title: Text(MatchHistoryViewModel.titleOf(match)),
                         subtitle: Text('$date · $time · $players'),
-                        trailing: _openingId == match.id
+                        trailing: _model.openingId == match.id
                             ? const SizedBox.square(
                                 dimension: 20,
                                 child: CircularProgressIndicator(
@@ -111,7 +110,7 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
                                 ),
                               )
                             : Text('${match.score} pts'),
-                        onTap: _openingId == null
+                        onTap: _model.openingId == null
                             ? () => _openMatch(match)
                             : null,
                       ),
@@ -121,6 +120,7 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
               ),
             );
           },
+          ),
         ),
       ),
     );
