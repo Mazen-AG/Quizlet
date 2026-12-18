@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/voice_service.dart';
+import 'package:quizlet/services/voice_service.dart';
 
 import '../helpers/question_harness.dart';
 

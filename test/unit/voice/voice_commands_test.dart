@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/match_result.dart';
-import 'package:quizlet/trivia_question.dart';
-import 'package:quizlet/voice_commands.dart';
+import 'package:quizlet/models/match_result.dart';
+import 'package:quizlet/models/trivia_question.dart';
+import 'package:quizlet/core/voice_commands.dart';
 
 void main() {
   const options = ['Mars', 'Jupiter', 'Venus', 'Earth'];

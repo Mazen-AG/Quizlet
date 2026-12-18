@@ -1,12 +1,12 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/challenge_store.dart';
-import 'package:quizlet/challenges_view_model.dart';
-import 'package:quizlet/game_settings.dart';
-import 'package:quizlet/trivia_api.dart';
-import 'package:quizlet/trivia_question.dart';
-import 'package:quizlet/trivia_repository.dart';
+import 'package:quizlet/data/firebase/challenge_store.dart';
+import 'package:quizlet/view_models/challenges_view_model.dart';
+import 'package:quizlet/models/game_settings.dart';
+import 'package:quizlet/data/api/trivia_api.dart';
+import 'package:quizlet/models/trivia_question.dart';
+import 'package:quizlet/repositories/trivia_repository.dart';
 
 class MockTriviaRepository extends Mock implements TriviaRepository {}
 

@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/player_repository.dart';
-import 'package:quizlet/player_store.dart';
-import 'package:quizlet/profile_view_model.dart';
+import 'package:quizlet/repositories/player_repository.dart';
+import 'package:quizlet/data/local/player_store.dart';
+import 'package:quizlet/view_models/profile_view_model.dart';
 
 import '../../helpers/settle.dart';
 

@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/challenge_store.dart';
-import 'package:quizlet/game_settings.dart';
-import 'package:quizlet/trivia_question.dart';
+import 'package:quizlet/data/firebase/challenge_store.dart';
+import 'package:quizlet/models/game_settings.dart';
+import 'package:quizlet/models/trivia_question.dart';
 
 const me = 'meeeeeeeeeeeeeeeeeeeeeeeeee1';
 const friend = 'friendddddddddddddddddddddd2';

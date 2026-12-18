@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/daily_progress.dart';
-import 'package:quizlet/match_history_store.dart';
-import 'package:quizlet/match_result.dart';
-import 'package:quizlet/player_store.dart';
-import 'package:quizlet/results_view_model.dart';
-import 'package:quizlet/score_sync_controller.dart';
+import 'package:quizlet/data/local/daily_progress.dart';
+import 'package:quizlet/data/local/match_history_store.dart';
+import 'package:quizlet/models/match_result.dart';
+import 'package:quizlet/data/local/player_store.dart';
+import 'package:quizlet/view_models/results_view_model.dart';
+import 'package:quizlet/view_models/score_sync_controller.dart';
 
 class MockMatchHistoryStore extends Mock implements MatchHistoryStore {}
 

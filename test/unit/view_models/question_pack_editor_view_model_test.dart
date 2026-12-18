@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/question_pack_editor_view_model.dart';
-import 'package:quizlet/question_pack_store.dart';
-import 'package:quizlet/trivia_question.dart';
+import 'package:quizlet/view_models/question_pack_editor_view_model.dart';
+import 'package:quizlet/data/local/question_pack_store.dart';
+import 'package:quizlet/models/trivia_question.dart';
 
 class MockQuestionPackStore extends Mock implements QuestionPackStore {}
 

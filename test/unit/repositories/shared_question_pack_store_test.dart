@@ -1,8 +1,8 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/question_pack_store.dart';
-import 'package:quizlet/shared_question_pack_store.dart';
-import 'package:quizlet/trivia_question.dart';
+import 'package:quizlet/data/local/question_pack_store.dart';
+import 'package:quizlet/data/firebase/shared_question_pack_store.dart';
+import 'package:quizlet/models/trivia_question.dart';
 
 QuestionPack pack() => QuestionPack(
   id: 1,

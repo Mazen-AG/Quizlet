@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/match_result.dart';
-import 'package:quizlet/results_screen.dart';
+import 'package:quizlet/models/match_result.dart';
+import 'package:quizlet/views/screens/results_screen.dart';
 
 import '../helpers/question_harness.dart';
 

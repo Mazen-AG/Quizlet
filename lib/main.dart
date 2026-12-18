@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'loading_screen.dart';
+import 'views/screens/loading_screen.dart';
 import 'package:json_theme/json_theme.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:provider/provider.dart';
 
-import 'app_settings.dart';
-import 'profile_view_model.dart';
-import 'quiz_database.dart';
-import 'quiz_notifications.dart';
-import 'score_sync_controller.dart';
+import 'view_models/app_settings.dart';
+import 'view_models/profile_view_model.dart';
+import 'data/local/quiz_database.dart';
+import 'services/quiz_notifications.dart';
+import 'view_models/score_sync_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/game_setup_view_model.dart';
-import 'package:quizlet/trivia_api.dart';
-import 'package:quizlet/trivia_repository.dart';
+import 'package:quizlet/view_models/game_setup_view_model.dart';
+import 'package:quizlet/data/api/trivia_api.dart';
+import 'package:quizlet/repositories/trivia_repository.dart';
 
 class MockTriviaRepository extends Mock implements TriviaRepository {}
 

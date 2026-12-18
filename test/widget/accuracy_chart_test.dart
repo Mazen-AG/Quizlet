@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/accuracy_chart.dart';
-import 'package:quizlet/accuracy_store.dart';
+import 'package:quizlet/views/widgets/accuracy_chart.dart';
+import 'package:quizlet/data/local/accuracy_store.dart';
 
 import '../helpers/question_harness.dart';
 

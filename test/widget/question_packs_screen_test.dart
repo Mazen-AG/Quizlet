@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/question_pack_store.dart';
-import 'package:quizlet/question_packs_screen.dart';
-import 'package:quizlet/question_packs_view_model.dart';
-import 'package:quizlet/shared_question_pack_store.dart';
-import 'package:quizlet/trivia_question.dart';
+import 'package:quizlet/data/local/question_pack_store.dart';
+import 'package:quizlet/views/screens/question_packs_screen.dart';
+import 'package:quizlet/view_models/question_packs_view_model.dart';
+import 'package:quizlet/data/firebase/shared_question_pack_store.dart';
+import 'package:quizlet/models/trivia_question.dart';
 
 import '../helpers/question_harness.dart';
 

@@ -2,10 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:quizlet/challenge_details_view_model.dart';
-import 'package:quizlet/challenge_store.dart';
-import 'package:quizlet/pending_score_store.dart';
-import 'package:quizlet/trivia_question.dart';
+import 'package:quizlet/view_models/challenge_details_view_model.dart';
+import 'package:quizlet/data/firebase/challenge_store.dart';
+import 'package:quizlet/data/local/pending_score_store.dart';
+import 'package:quizlet/models/trivia_question.dart';
 
 class MockPendingScoreStore extends Mock implements PendingScoreStore {}
 

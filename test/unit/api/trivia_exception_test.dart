@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/trivia_api.dart';
+import 'package:quizlet/data/api/trivia_api.dart';
 
 void main() {
   group('TriviaException.forResponseCode (API codes to messages)', () {

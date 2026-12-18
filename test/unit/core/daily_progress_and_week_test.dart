@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quizlet/daily_progress.dart';
-import 'package:quizlet/leaderboard_week.dart';
+import 'package:quizlet/data/local/daily_progress.dart';
+import 'package:quizlet/core/leaderboard_week.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
