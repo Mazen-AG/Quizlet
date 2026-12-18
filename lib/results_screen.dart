@@ -3,10 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'daily_progress.dart';
-import 'match_history_store.dart';
 import 'match_result.dart';
 import 'player_store.dart';
+import 'results_view_model.dart';
 import 'score_sync_controller.dart';
 import 'voice_command_button.dart';
 import 'voice_commands.dart';
@@ -22,6 +21,7 @@ class ResultsScreen extends StatefulWidget {
     this.dailyOwnerUid,
     this.dailyDate,
     this.onSaved,
+    this.viewModel,
   });
 
   final MatchResult result;
@@ -32,75 +32,79 @@ class ResultsScreen extends StatefulWidget {
   final DateTime? dailyDate;
   final VoidCallback? onSaved;
 
+  /// Replaces the view-model in tests.
+  final ResultsViewModel? viewModel;
+
   @override
   State<ResultsScreen> createState() => _ResultsScreenState();
 }
 
 class _ResultsScreenState extends State<ResultsScreen> {
-  Future<void>? _saveRequest;
+  late final ResultsViewModel _model;
 
   @override
   void initState() {
     super.initState();
-    if (widget.owner != null) {
-      _saveRequest = _saveResult();
-    }
+    _model =
+        widget.viewModel ??
+        ResultsViewModel(
+          result: widget.result,
+          owner: widget.owner,
+          isPack: widget.isPack,
+          challengeId: widget.challengeId,
+          dailyOwnerUid: widget.dailyOwnerUid,
+          dailyDate: widget.dailyDate,
+          onSaved: widget.onSaved,
+          sync: widget.owner == null
+              ? null
+              : context.read<ScoreSyncController?>(),
+        );
   }
 
-  Future<void> _saveResult() async {
-    final sync = context.read<ScoreSyncController?>();
-    final owner = widget.owner!;
-    await MatchHistoryStore.instance.save(
-      widget.result,
-      owner: owner,
-      isPack: widget.isPack,
-      challengeId: widget.challengeId,
-    );
-    final dailyUid = widget.dailyOwnerUid;
-    final dailyDate = widget.dailyDate;
-    if (dailyUid != null && dailyDate != null && !widget.result.isSample) {
-      await DailyProgressStore().record(dailyUid, dailyDate);
-    }
-    if (sync != null && sync.ownerUid == owner.uid && !widget.isPack) {
-      unawaited(sync.sync());
-    }
-    widget.onSaved?.call();
+  @override
+  void dispose() {
+    // A view-model passed in by a test is disposed by the test.
+    if (widget.viewModel == null) _model.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final saveRequest = _saveRequest;
-    final score = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [
-        _ScoreCard(result: widget.result),
-        if (saveRequest != null)
-          FutureBuilder<void>(
-            future: saveRequest,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Text('Saving to match history…');
-              }
-              if (snapshot.hasError) {
-                return Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  children: [
-                    const Text('Could not save this match.'),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _saveRequest = _saveResult();
-                      }),
-                      child: const Text('Retry save'),
-                    ),
-                  ],
-                );
-              }
-              return const Text('Saved to match history');
-            },
-          ),
-      ],
+    final score = ListenableBuilder(
+      listenable: _model,
+      builder: (context, _) {
+        final saveRequest = _model.saveRequest;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            _ScoreCard(model: _model),
+            if (saveRequest != null)
+              FutureBuilder<void>(
+                future: saveRequest,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Text('Saving to match history…');
+                  }
+                  if (snapshot.hasError) {
+                    return Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        const Text('Could not save this match.'),
+                        TextButton(
+                          onPressed: _model.retrySave,
+                          child: const Text('Retry save'),
+                        ),
+                      ],
+                    );
+                  }
+                  return const Text('Saved to match history');
+                },
+              ),
+          ],
+        );
+      },
     );
     final review = _AnswerReview(result: widget.result);
 
@@ -160,23 +164,19 @@ class _ResultsScreenState extends State<ResultsScreen> {
 }
 
 class _ScoreCard extends StatelessWidget {
-  const _ScoreCard({required this.result});
+  const _ScoreCard({required this.model});
 
-  final MatchResult result;
+  final ResultsViewModel model;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final ink = colors.onPrimaryContainer;
-    final correct = result.answers
-        .where((answer) => answer.outcome == AnswerOutcome.correct)
-        .length;
-    final totalSeconds = result.answers.fold<int>(
-      0,
-      (total, answer) => total + answer.seconds,
-    );
-    final isSolo = result.players.length == 1;
+    final result = model.result;
+    final correct = model.correctCount;
+    final totalSeconds = model.totalSeconds;
+    final isSolo = model.isSolo;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -240,9 +240,7 @@ class _ScoreCard extends StatelessWidget {
                   ],
                 ),
             LinearProgressIndicator(
-              value: result.answers.isEmpty
-                  ? 0
-                  : correct / result.answers.length,
+              value: model.accuracy,
               color: colors.primary,
               backgroundColor: colors.surface,
               borderRadius: const BorderRadius.all(Radius.circular(8)),
