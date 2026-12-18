@@ -12,12 +12,22 @@ class RankedPlayer {
 }
 
 class LeaderboardRepository {
-  final _db = FirebaseFirestore.instance;
+  /// [db] can be replaced in tests.
+  LeaderboardRepository({FirebaseFirestore? db})
+    : _db = db ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _db;
   static const _online = GetOptions(source: Source.server);
   static const limit = 10;
 
-  Future<List<RankedPlayer>> load(String uid, {required bool weekly}) async {
-    final week = leaderboardWeek(DateTime.now());
+  /// The top ten of the global or this week's ranking, plus the player
+  /// [uid] with their own rank if they are not in the top ten.
+  Future<List<RankedPlayer>> load(
+    String uid, {
+    required bool weekly,
+    DateTime? now,
+  }) async {
+    final week = leaderboardWeek(now ?? DateTime.now());
     final scores = _db.collection(
       weekly ? 'weekly_leaderboards/$week/entries' : 'global_leaderboard',
     );
