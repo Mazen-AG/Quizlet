@@ -388,7 +388,6 @@ class _QuestionScreenState extends State<QuestionScreen> {
       LinearProgressIndicator(
         value: _secondsLeft / _questionSeconds,
         semanticsLabel: 'Time left',
-        semanticsValue: '$_secondsLeft seconds',
       ),
       Card(
         margin: EdgeInsets.zero,

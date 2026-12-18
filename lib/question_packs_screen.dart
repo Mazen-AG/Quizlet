@@ -1,10 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'game_settings.dart';
 import 'question_pack_editor.dart';
-import 'question_pack_store.dart';
+import 'question_packs_view_model.dart';
 import 'question_screen.dart';
 import 'shared_question_pack_store.dart';
 
@@ -13,22 +12,33 @@ class QuestionPacksScreen extends StatefulWidget {
     super.key,
     required this.ownerUid,
     required this.canShare,
+    this.viewModel,
   });
 
   final String ownerUid;
   final bool canShare;
+
+  /// Replaces the view-model in tests.
+  final QuestionPacksViewModel? viewModel;
 
   @override
   State<QuestionPacksScreen> createState() => _QuestionPacksScreenState();
 }
 
 class _QuestionPacksScreenState extends State<QuestionPacksScreen> {
-  final _store = QuestionPackStore();
-  late final _sharedStore = SharedQuestionPackStore(FirebaseFirestore.instance);
-  late var _packs = _store.list(widget.ownerUid);
-  bool _busy = false;
+  late final _model =
+      widget.viewModel ??
+      QuestionPacksViewModel(
+        ownerUid: widget.ownerUid,
+        canShare: widget.canShare,
+      );
 
-  void _refresh() => setState(() => _packs = _store.list(widget.ownerUid));
+  @override
+  void dispose() {
+    // A view-model passed in by a test is disposed by the test.
+    if (widget.viewModel == null) _model.dispose();
+    super.dispose();
+  }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
@@ -40,31 +50,12 @@ class _QuestionPacksScreenState extends State<QuestionPacksScreen> {
     Future<void> Function() action, {
     required String failureMessage,
   }) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await action();
-    } on FormatException catch (error) {
-      if (mounted) _showMessage(error.message);
-    } on ArgumentError catch (error) {
-      if (mounted) _showMessage(error.message.toString());
-    } catch (_) {
-      if (mounted) _showMessage(failureMessage);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<QuestionPack> _loadPack(int id) async {
-    final pack = await _store.load(widget.ownerUid, id);
-    if (pack == null) {
-      throw const FormatException('This pack could not be found.');
-    }
-    return pack;
+    final error = await _model.run(action, failureMessage: failureMessage);
+    if (error != null && mounted) _showMessage(error);
   }
 
   Future<void> _edit([int? id]) => _run(() async {
-    final pack = id == null ? null : await _loadPack(id);
+    final pack = id == null ? null : await _model.loadPack(id);
     if (!mounted) return;
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -72,11 +63,11 @@ class _QuestionPacksScreenState extends State<QuestionPacksScreen> {
             QuestionPackEditor(ownerUid: widget.ownerUid, pack: pack),
       ),
     );
-    if (mounted && saved == true) _refresh();
+    if (saved == true) _model.refresh();
   }, failureMessage: 'Could not open the pack editor. Try again.');
 
   Future<void> _play(int id) => _run(() async {
-    final pack = await _loadPack(id);
+    final pack = await _model.loadPack(id);
     if (!mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -93,59 +84,47 @@ class _QuestionPacksScreenState extends State<QuestionPacksScreen> {
     );
   }, failureMessage: 'Could not play this pack. Try again.');
 
-  Future<void> _share(int id) async {
-    if (!widget.canShare) {
-      _showMessage('Sign in with an account to share packs.');
-      return;
-    }
-    await _run(
-      () async {
-        final pack = await _loadPack(id);
-        final code = await _sharedStore.publish(
-          pack,
-          ownerUid: widget.ownerUid,
-        );
-        if (!mounted) return;
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Share pack'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [
-                const Text(
-                  'A signed-in player can import a copy with this code.',
-                ),
-                SelectableText(code),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Done'),
-              ),
-              FilledButton(
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: code));
-                  if (!dialogContext.mounted || !mounted) return;
-                  Navigator.of(dialogContext).pop();
-                  _showMessage('Pack code copied.');
-                },
-                child: const Text('Copy code'),
-              ),
+  Future<void> _share(int id) => _run(
+    () async {
+      final code = await _model.publish(id);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Share pack'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              const Text('A signed-in player can import a copy with this code.'),
+              SelectableText(code),
             ],
           ),
-        );
-      },
-      failureMessage:
-          'Could not share the pack. Check your connection and try again.',
-    );
-  }
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Done'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: code));
+                if (!dialogContext.mounted || !mounted) return;
+                Navigator.of(dialogContext).pop();
+                _showMessage('Pack code copied.');
+              },
+              child: const Text('Copy code'),
+            ),
+          ],
+        ),
+      );
+    },
+    failureMessage:
+        'Could not share the pack. Check your connection and try again.',
+  );
 
   Future<void> _import() async {
-    if (!widget.canShare) {
+    if (!_model.canShare) {
       _showMessage('Sign in with an account to import shared packs.');
       return;
     }
@@ -188,21 +167,11 @@ class _QuestionPacksScreenState extends State<QuestionPacksScreen> {
       },
     );
     if (!mounted || code == null) return;
-    await _run(
-      () async {
-        final pack = await _sharedStore.fetch(code);
-        await _store.save(
-          ownerUid: widget.ownerUid,
-          title: pack.title,
-          questions: pack.questions,
-        );
-        if (!mounted) return;
-        _refresh();
-        _showMessage('Pack imported.');
-      },
-      failureMessage:
-          'Could not import the pack. Check your connection and try again.',
-    );
+    await _run(() async {
+      await _model.importPack(code);
+      if (mounted) _showMessage('Pack imported.');
+    }, failureMessage:
+        'Could not import the pack. Check your connection and try again.');
   }
 
   @override
@@ -213,89 +182,87 @@ class _QuestionPacksScreenState extends State<QuestionPacksScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: FutureBuilder(
-              future: _packs,
-              builder: (context, snapshot) {
-                final packs = snapshot.data;
-                return ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: _busy ? null : () => _edit(),
-                          icon: const Icon(Icons.add),
-                          label: const Text('New pack'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: _busy ? null : _import,
-                          icon: const Icon(Icons.download_outlined),
-                          label: const Text('Import pack'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    if (_busy) const LinearProgressIndicator(),
-                    if (snapshot.hasError) ...[
-                      const Text('Could not load your packs.'),
-                      TextButton(
-                        onPressed: _refresh,
-                        child: const Text('Retry'),
-                      ),
-                    ] else if (packs == null)
-                      const Center(child: CircularProgressIndicator())
-                    else if (packs.isEmpty)
-                      const Text('No packs yet.')
-                    else
-                      for (final pack in packs)
-                        Card(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ListTile(
-                                leading: const Icon(Icons.layers_outlined),
-                                title: Text(pack.title),
-                                subtitle: Text(
-                                  '${pack.questionCount} questions',
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-                                child: Wrap(
-                                  children: [
-                                    TextButton(
-                                      onPressed: _busy
-                                          ? null
-                                          : () => _play(pack.id),
-                                      child: const Text('Play'),
-                                    ),
-                                    TextButton(
-                                      onPressed: _busy
-                                          ? null
-                                          : () => _edit(pack.id),
-                                      child: const Text('Edit'),
-                                    ),
-                                    TextButton(
-                                      onPressed: _busy
-                                          ? null
-                                          : () => _share(pack.id),
-                                      child: const Text('Share'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                  ],
-                );
-              },
+            child: ListenableBuilder(
+              listenable: _model,
+              builder: (context, _) => FutureBuilder<List<PackSummary>>(
+                future: _model.packs,
+                builder: _buildList,
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildList(
+    BuildContext context,
+    AsyncSnapshot<List<PackSummary>> snapshot,
+  ) {
+    final busy = _model.busy;
+    final packs = snapshot.data;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: busy ? null : () => _edit(),
+              icon: const Icon(Icons.add),
+              label: const Text('New pack'),
+            ),
+            OutlinedButton.icon(
+              onPressed: busy ? null : _import,
+              icon: const Icon(Icons.download_outlined),
+              label: const Text('Import pack'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (busy) const LinearProgressIndicator(),
+        if (snapshot.hasError) ...[
+          const Text('Could not load your packs.'),
+          TextButton(onPressed: _model.refresh, child: const Text('Retry')),
+        ] else if (packs == null)
+          const Center(child: CircularProgressIndicator())
+        else if (packs.isEmpty)
+          const Text('No packs yet.')
+        else
+          for (final pack in packs)
+            Card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.layers_outlined),
+                    title: Text(pack.title),
+                    subtitle: Text('${pack.questionCount} questions'),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                    child: Wrap(
+                      children: [
+                        TextButton(
+                          onPressed: busy ? null : () => _play(pack.id),
+                          child: const Text('Play'),
+                        ),
+                        TextButton(
+                          onPressed: busy ? null : () => _edit(pack.id),
+                          child: const Text('Edit'),
+                        ),
+                        TextButton(
+                          onPressed: busy ? null : () => _share(pack.id),
+                          child: const Text('Share'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      ],
     );
   }
 }

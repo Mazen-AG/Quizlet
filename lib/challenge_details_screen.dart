@@ -1,9 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'challenge_details_view_model.dart';
 import 'challenge_store.dart';
-import 'game_engine.dart';
-import 'pending_score_store.dart';
 import 'question_screen.dart';
 
 class ChallengeDetailsScreen extends StatefulWidget {
@@ -11,50 +9,44 @@ class ChallengeDetailsScreen extends StatefulWidget {
     super.key,
     required this.id,
     required this.uid,
+    this.viewModel,
   });
 
   final String id;
   final String uid;
+
+  /// Replaces the view-model in tests.
+  final ChallengeDetailsViewModel? viewModel;
 
   @override
   State<ChallengeDetailsScreen> createState() => _ChallengeDetailsScreenState();
 }
 
 class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
-  final _store = ChallengeStore(FirebaseFirestore.instance);
-  late final _challenge = _store.watchChallenge(widget.id);
-  late final _scores = _store.watchScores(widget.id);
-  late var _pending = _hasPendingScore();
-  bool _playing = false;
+  late final _model =
+      widget.viewModel ??
+      ChallengeDetailsViewModel(id: widget.id, uid: widget.uid);
 
-  Future<bool> _hasPendingScore() async {
-    final scores = await PendingScoreStore().load(widget.uid);
-    return scores.any((score) => score.challengeId == widget.id);
+  @override
+  void dispose() {
+    // A view-model passed in by a test is disposed by the test.
+    if (widget.viewModel == null) _model.dispose();
+    super.dispose();
   }
 
   Future<void> _play(FriendChallenge challenge) async {
-    setState(() => _playing = true);
+    _model.setPlaying(true);
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => QuestionScreen(
           settings: challenge.settings,
           challengeId: challenge.id,
-          loadQuestions: (_) => _store.loadQuestions(challenge.id),
-          onSaved: () {
-            if (!mounted) return;
-            setState(() {
-              _pending = _hasPendingScore();
-            });
-          },
+          loadQuestions: (_) => _model.loadQuestions(),
+          onSaved: _model.refreshPending,
         ),
       ),
     );
-    if (mounted) {
-      setState(() {
-        _playing = false;
-        _pending = _hasPendingScore();
-      });
-    }
+    if (mounted) _model.setPlaying(false);
   }
 
   @override
@@ -66,7 +58,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 660),
             child: StreamBuilder<FriendChallenge?>(
-              stream: _challenge,
+              stream: _model.challenge,
               builder: (context, snapshot) {
                 final challenge = snapshot.data;
                 if (snapshot.hasError) {
@@ -91,7 +83,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                       ),
                     ),
                     StreamBuilder<Map<String, int>>(
-                      stream: _scores,
+                      stream: _model.scores,
                       builder: (context, snapshot) {
                         final scores = snapshot.data;
                         if (snapshot.hasError) {
@@ -100,10 +92,13 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                         if (scores == null) {
                           return const LinearProgressIndicator();
                         }
-                        return FutureBuilder<bool>(
-                          future: _pending,
-                          builder: (context, pending) =>
-                              _scoreCard(challenge, scores, pending),
+                        return ListenableBuilder(
+                          listenable: _model,
+                          builder: (context, _) => FutureBuilder<bool>(
+                            future: _model.pending,
+                            builder: (context, pending) =>
+                                _scoreCard(challenge, scores, pending),
+                          ),
                         );
                       },
                     ),
@@ -122,11 +117,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     Map<String, int> scores,
     AsyncSnapshot<bool> pending,
   ) {
-    final otherUid = challenge.senderUid == widget.uid
-        ? challenge.recipientUid
-        : challenge.senderUid;
-    final yours = scores[widget.uid];
-    final theirs = scores[otherUid];
+    final (:yours, :theirs) = _model.scoresFor(challenge, scores);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -137,14 +128,14 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             Text('Your score: ${yours ?? 'Waiting'}'),
             Text('Friend’s score: ${theirs ?? 'Waiting'}'),
             if (yours != null && theirs != null)
-              Text(compareChallenge(yours, theirs).label)
+              Text(_model.outcome(yours, theirs))
             else if (pending.data == true)
               const Text('Your score is waiting to sync.')
             else if (yours != null)
               const Text('Waiting for your friend to finish.')
             else
               FilledButton(
-                onPressed: pending.data == false && !_playing
+                onPressed: pending.data == false && !_model.playing
                     ? () => _play(challenge)
                     : null,
                 child: const Text('Play challenge'),
