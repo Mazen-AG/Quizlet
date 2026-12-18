@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'profilePage.dart';
+import 'profile_screen.dart';
 import 'game_settings.dart';
 import 'game_setup_view_model.dart';
 import 'question_screen.dart';
@@ -111,7 +111,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
             icon: const Icon(Icons.account_circle),
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const profilePage()),
+                MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
               );
             },
           ),

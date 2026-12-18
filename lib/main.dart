@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'LoadingScreen.dart';
+import 'loading_screen.dart';
 import 'package:json_theme/json_theme.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
@@ -58,7 +58,7 @@ class MyApp extends StatelessWidget {
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: context.select((AppSettings settings) => settings.theme),
-      home: const Loadingscreen(),
+      home: const LoadingScreen(),
     );
   }
 }

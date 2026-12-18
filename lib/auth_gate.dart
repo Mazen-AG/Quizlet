@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'home_screen.dart';
-import 'LoginScreen.dart';
+import 'login_screen.dart';
 import 'player_store.dart';
 import 'profile_view_model.dart';
 import 'quiz_database.dart';
@@ -83,7 +83,7 @@ class _AuthGateState extends State<AuthGate> {
         }
         final user = snapshot.data;
         return user == null
-            ? const Loginscreen()
+            ? const LoginScreen()
             : HomeScreen(key: ValueKey(user.uid));
       },
     );

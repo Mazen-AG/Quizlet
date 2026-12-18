@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'app_brand.dart';
 import 'auth_gate.dart';
 
-class Loadingscreen extends StatelessWidget {
-  const Loadingscreen({super.key});
+class LoadingScreen extends StatelessWidget {
+  const LoadingScreen({super.key});
 
   void _openApp(BuildContext context) {
     if (!context.mounted) return;
